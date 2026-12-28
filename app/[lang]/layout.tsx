@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Archivo, Plus_Jakarta_Sans, Space_Mono } from 'next/font/google';
+import { Archivo, Plus_Jakarta_Sans } from 'next/font/google';
 import Link from 'next/link';
 import { Header } from '@/components/header';
 import { asLang, href, langs, type LangProps } from '@/lib/i18n';
@@ -8,7 +8,6 @@ import '../globals.css';
 
 const display = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-display' });
 const body = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-body' });
-const mono = Space_Mono({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-mono' });
 
 export const dynamicParams = false;
 export const generateStaticParams = () => langs.map((lang) => ({ lang }));
@@ -44,7 +43,7 @@ const org = {
 export default async function RootLayout({ children, params }: LangProps & { children: React.ReactNode }) {
   const lang = asLang((await params).lang);
   return (
-    <html lang={lang} className={`${display.variable} ${body.variable} ${mono.variable}`}>
+    <html lang={lang} className={`${display.variable} ${body.variable}`}>
       <body>
         <noscript><style>{'.menu{display:flex!important;position:static!important;flex-direction:row!important;flex-wrap:wrap;padding:0 0 1rem!important;border:0!important}.menu a{font-size:1rem!important;min-height:2.75rem!important}.fold{grid-template-rows:1fr!important}.fold>div{visibility:visible!important}.menu-btn{display:none!important}.top-in{flex-wrap:wrap}'}</style></noscript>
         <a className="skip" href="#main">{lang === 'en' ? 'Skip to content' : 'Langsung ke isi'}</a>

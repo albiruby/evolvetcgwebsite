@@ -149,7 +149,7 @@ export function Venue({ lang, vol }: { lang: Lang; vol: VenueVol }) {
     const el = box.current;
     if (!walk || !el) return;
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && roam(false);
-    const io = new IntersectionObserver(([e]) => !e.isIntersecting && roam(false), { threshold: 0.3 });
+    const io = new IntersectionObserver((seen) => !seen[seen.length - 1].isIntersecting && roam(false), { threshold: 0.3 });
     io.observe(el);
     addEventListener('keydown', esc);
     return () => {
@@ -161,7 +161,7 @@ export function Venue({ lang, vol }: { lang: Lang; vol: VenueVol }) {
   const toEnd = () => {
     const tr = track.current, st = stage.current;
     if (!tourRef.current || freeRef.current || !tr || !st) return;
-    scrollTo({ top: tr.getBoundingClientRect().top + scrollY - 72 + (tr.offsetHeight - st.offsetHeight) * 0.93 });
+    scrollTo({ top: tr.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(st).top) || 0) + (tr.offsetHeight - st.offsetHeight) * 0.93 });
     release();
   };
 
@@ -221,8 +221,8 @@ export function Venue({ lang, vol }: { lang: Lang; vol: VenueVol }) {
     const el = box.current;
     if (!el) return;
     let gone = false;
-    const io = new IntersectionObserver(async ([e]) => {
-      if (!e.isIntersecting) return;
+    const io = new IntersectionObserver(async (seen) => {
+      if (!seen[seen.length - 1].isIntersecting) return;
       io.disconnect();
       try {
         const [{ mountVenue }] = await Promise.all([import('./venue-scene'), document.fonts.ready]);
@@ -354,7 +354,7 @@ export function VenueSection({ lang, only, children }: { lang: Lang; only?: Venu
     <section className="venue-band" id="floor-plan">
       <div className="wrap">
         <div className="split-head">
-          <h2>{en ? `Walk the Vol. ${vol} floor` : `Keliling lantai Vol. ${vol}`}</h2>
+          <h2>{en ? `Walk the Vol.\u00a0${vol} floor` : `Keliling lantai Vol.\u00a0${vol}`}</h2>
           <div>
             <p>{heads[vol][lang]}</p>
             {!only && (

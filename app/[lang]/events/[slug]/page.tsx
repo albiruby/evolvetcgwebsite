@@ -51,7 +51,7 @@ export default async function EventDetail({ params }: Props) {
           <h1>{event.title}</h1>
           {event.body.map((t, n) => <p className={n ? 'para' : 'para first'} key={t.en}>{t[lang]}</p>)}
           <dl>
-            <div><dt>{en ? 'Edition' : 'Edisi'}</dt><dd>Evolve Collectiverse Vol. {event.vol}</dd></div>
+            <div><dt>{en ? 'Edition' : 'Edisi'}</dt><dd>Evolve Collectiverse Vol.&nbsp;{event.vol}</dd></div>
             <div><dt>{en ? 'Date' : 'Tanggal'}</dt><dd>{event.days[lang]} {event.month[lang]}</dd></div>
             <div><dt>{en ? 'Venue' : 'Lokasi'}</dt><dd>{event.venue}</dd></div>
             {event.facts.map(([k, v]) => <div key={k.en}><dt>{k[lang]}</dt><dd>{v[lang]}</dd></div>)}

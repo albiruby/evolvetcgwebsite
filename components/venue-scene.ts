@@ -544,7 +544,8 @@ export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, on
   const ro = new ResizeObserver(size);
   ro.observe(el);
 
-  const io = new IntersectionObserver(([e]) => {
+  const io = new IntersectionObserver((seen) => {
+    const e = seen[seen.length - 1]; // yang terbaru; saat scroll cepat beberapa laporan datang sekaligus
     if (!e.isIntersecting || calm) return;
     io.disconnect();
     born = performance.now();

@@ -60,7 +60,7 @@ export const events: EvolveEvent[] = [
     vol: 5,
     status: 'upcoming',
     categories: ['tcg'],
-    title: 'Collectiverse Vol. 5',
+    title: 'Collectiverse Vol.\u00a05',
     days: { en: '15–17', id: '15–17' },
     month: { en: 'Jan 2027', id: 'Jan 2027' },
     start: '2027-01-15',

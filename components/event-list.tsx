@@ -47,7 +47,7 @@ export function EventList({ lang, heading: H = 'h3', detailed }: { lang: Lang; h
                 <p className="date"><b>{e.days[lang]}</b> {e.month[lang]}</p>
                 <div>
                   <H>{e.title}</H>
-                  <p>Evolve Collectiverse Vol. {e.vol}, {e.venue}</p>
+                  <p>Evolve Collectiverse Vol.&nbsp;{e.vol}, {e.venue}</p>
                   {detailed && <p className="sum">{e.summary[lang]}</p>}
                 </div>
                 <p className="tags">{e.categories.map((c) => <Tag key={c} id={c} lang={lang} />)}<span className="pill status">{statusLabel[e.status][lang]}</span></p>
