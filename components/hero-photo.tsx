@@ -19,7 +19,7 @@ export function HeroPhoto({ alt }: { alt: string }) {
   }, []);
   return (
     <div ref={ref} className="hero-photo">
-      <Image src="/img/hero-1600.webp" width={1600} height={1067} sizes="100vw" loading="eager" fetchPriority="high" alt={alt} />
+      <Image src="/img/hero-1600.webp" width={1600} height={1067} sizes="100vw" quality={60} loading="eager" fetchPriority="high" alt={alt} />
     </div>
   );
 }

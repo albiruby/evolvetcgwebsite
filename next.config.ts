@@ -4,6 +4,7 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
+  images: { formats: ['image/avif', 'image/webp'], qualities: [60, 75], minimumCacheTTL: 2678400 },
   turbopack: { root: __dirname },
   redirects: async () => [{ source: '/en/:path*', destination: '/:path*', permanent: true }],
   rewrites: async () => [

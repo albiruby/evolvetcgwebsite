@@ -212,7 +212,7 @@ export function Venue({ lang, vol }: { lang: Lang; vol: VenueVol }) {
   const skip = () => {
     const tr = track.current;
     if (!tr) return;
-    scrollTo({ top: tr.getBoundingClientRect().bottom + scrollY - 72 });
+    scrollTo({ top: tr.getBoundingClientRect().bottom + scrollY - (parseFloat(getComputedStyle(stage.current!).top) || 0) });
     (tr.nextElementSibling as HTMLElement | null)?.focus({ preventScroll: true });
   };
 
@@ -226,6 +226,7 @@ export function Venue({ lang, vol }: { lang: Lang; vol: VenueVol }) {
       io.disconnect();
       try {
         const [{ mountVenue }] = await Promise.all([import('./venue-scene'), document.fonts.ready]);
+        await new Promise((next) => setTimeout(next)); // beri giliran ke sentuhan dan scroll
         if (gone) return;
         api.current = mountVenue(el, map, {
           onHover: (id, x, y) => {
@@ -234,8 +235,10 @@ export function Venue({ lang, vol }: { lang: Lang; vol: VenueVol }) {
           },
           onPick: (id) => choose(id, true),
           onNear: setNear,
+          onLost: (lost) => setReady(!lost), // denah datar tampil selama 3D terputus
         });
-        setReady(true);
+        await api.current.ready;
+        if (!gone) setReady(true);
       } catch {
         // Tanpa WebGL, denah datar dan daftar tenant tetap bisa dipakai.
         tourRef.current = false;
@@ -346,15 +349,15 @@ const heads = {
   },
 };
 
-// Tanpa `only`, pengunjung bisa berpindah antara denah Vol. 5 dan Vol. 4.
-export function VenueSection({ lang, only, children }: { lang: Lang; only?: VenueVol; children?: React.ReactNode }) {
+// `page` untuk halaman Venue (judulnya h1). Tanpa `only`, pengunjung bisa berpindah antara denah Vol. 5 dan Vol. 4.
+export function VenueSection({ lang, only, page }: { lang: Lang; only?: VenueVol; page?: boolean }) {
   const [vol, setVol] = useState<VenueVol>(only ?? 5);
   const en = lang === 'en';
   return (
-    <section className="venue-band" id="floor-plan">
+    <section className={page ? 'venue-band venue-page' : 'venue-band'} id="floor-plan">
       <div className="wrap">
-        <div className="split-head">
-          <h2>{en ? `Walk the Vol.\u00a0${vol} floor` : `Keliling lantai Vol.\u00a0${vol}`}</h2>
+        <div className={page ? 'page-head' : 'split-head'}>
+          {page ? <h1>{en ? 'Walk the floor' : 'Keliling venue'}</h1> : <h2>{en ? `Walk the Vol.\u00a0${vol} floor` : `Keliling lantai Vol.\u00a0${vol}`}</h2>}
           <div>
             <p>{heads[vol][lang]}</p>
             {!only && (
@@ -365,10 +368,10 @@ export function VenueSection({ lang, only, children }: { lang: Lang; only?: Venu
           </div>
         </div>
       </div>
+      {page && <h2 className="sr">{en ? `Vol. ${vol} floor plan` : `Denah Vol. ${vol}`}</h2>}
       <Venue key={vol} lang={lang} vol={vol} />
       <div className="wrap venue-foot" tabIndex={-1}>
         <p>{en ? 'Booth positions follow the published map. The gate design, heights, shops, and visitors are illustrative.' : 'Posisi booth mengikuti venue map. Desain gate, tinggi bangunan, toko, dan pengunjung hanya ilustrasi.'}</p>
-        {children}
       </div>
     </section>
   );

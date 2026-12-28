@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from 'next';
-import { Archivo, Plus_Jakarta_Sans } from 'next/font/google';
+import { Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import Link from 'next/link';
 import { Header } from '@/components/header';
 import { asLang, href, langs, type LangProps } from '@/lib/i18n';
 import { contact, pages, siteUrl } from '@/lib/site';
 import '../globals.css';
 
-const display = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-display' });
+// Archivo (lisensi OFL) yang dipangkas ke ketebalan 700-900 dan lebar 85-100%, sesuai yang dipakai judul.
+const display = localFont({ src: '../fonts/archivo-judul.woff2', weight: '700 900', declarations: [{ prop: 'font-stretch', value: '85% 100%' }], variable: '--font-display' });
 const body = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-body' });
 
 export const dynamicParams = false;

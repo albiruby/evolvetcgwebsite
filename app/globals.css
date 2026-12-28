@@ -122,6 +122,12 @@ button,summary,label{cursor:pointer}
 
 /* Denah 3D */
 .venue-band{padding-block:var(--gap);border-block:1px solid var(--ink);background:#e9ebe8}
+.venue-page{padding-top:0;border-top:0}
+.floor-peek{display:grid;grid-template-columns:1.7fr 1fr;gap:clamp(1.5rem,4vw,4rem);align-items:center}
+.floor-peek a:has(img){display:block;border:1px solid var(--ink);border-radius:4px;overflow:hidden}
+.floor-peek img{width:100%;transition:transform .6s var(--out)}
+.floor-peek a:hover img{transform:scale(1.03)}
+.floor-peek p{max-width:30rem;margin:1.25rem 0 1.75rem;color:var(--soft)}
 .venue{display:grid;grid-template-columns:1fr 21rem;border:1px solid var(--ink);border-radius:4px;background:var(--card);overflow:hidden}
 .venue-view{position:relative;height:min(46rem,82svh);overflow:hidden;background:#dfe3e1}
 .canvas,.canvas canvas,.plan{position:absolute;inset:0;width:100%;height:100%}
@@ -224,6 +230,8 @@ button,summary,label{cursor:pointer}
 .host:is(:hover,:focus-visible){color:#fff}
 .host:is(:hover,:focus-visible) .btn{border-color:#fff;color:#fff}
 
+/* Bagian bawah baru dihitung saat hampir terlihat. */
+.scale,.paths,.foot{content-visibility:auto;contain-intrinsic-size:auto 44rem}
 .foot{padding-block:clamp(3rem,6vw,5rem) 1.75rem;background:var(--ink);color:#fff}
 .foot-line{max-width:17ch;font:900 clamp(2.5rem,7.6vw,7.5rem)/.9 var(--display);font-stretch:88%;letter-spacing:-.045em;text-wrap:balance}
 .foot-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 2rem;margin-top:clamp(2.5rem,5vw,4.5rem);padding-top:1rem;border-top:1px solid #4a4e53}
@@ -403,7 +411,7 @@ address a{display:inline-flex;align-items:center;min-height:2.75rem;font-weight:
   .partners li:nth-child(n+4){grid-column:span 3}
 }
 @media (max-width:60rem){
-  .split-head,.page-head,.detail,.jobs,.values,.builder,.contact{grid-template-columns:1fr}
+  .split-head,.page-head,.detail,.jobs,.values,.builder,.contact,.floor-peek{grid-template-columns:1fr}
   .split-head{align-items:start}
   .hero{min-height:0}
   .hero-in{padding-top:clamp(9rem,42vw,20rem)}

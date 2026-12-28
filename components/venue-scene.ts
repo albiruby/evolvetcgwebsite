@@ -19,11 +19,13 @@ export type SceneApi = {
   walk: (on: boolean) => void;
   steer: (x: number, y: number) => void;
   mark: (ids: string[]) => void;
+  /** Selesai saat gambar pertama siap; denah datar tetap tampil sampai saat itu. */
+  ready: Promise<void>;
   dispose: () => void;
 };
 
 
-type Events = { onHover: (id: string | null, x: number, y: number) => void; onPick: (id: string | null) => void; onNear: (id: string | null) => void };
+type Events = { onHover: (id: string | null, x: number, y: number) => void; onPick: (id: string | null) => void; onNear: (id: string | null) => void; onLost: (lost: boolean) => void };
 
 function textTexture(text: string, o: { w: number; h: number; size: number; bg?: string; fg: string; radius?: number }) {
   const c = document.createElement('canvas');
@@ -47,12 +49,15 @@ function textTexture(text: string, o: { w: number; h: number; size: number; bg?:
   return t;
 }
 
-export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, onNear }: Events): SceneApi {
+export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, onNear, onLost }: Events): SceneApi {
   const { s: S, center, floor, booths, crew, entrances, escalator, fountain, gate, lift, path, pillars, ramps, shops } = map;
   const at = (x: number, y: number, h = 0) => new THREE.Vector3((x - center.x) / S, h, (y - center.y) / S);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const small = matchMedia('(pointer: coarse)').matches; // HP dan tablet: gambar sedikit lebih ringan
+  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.6 : 2));
+  // Pengecekan shader menahan halaman; hanya perlu saat pengembangan.
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== 'production';
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   // Bayangan hanya dihitung ulang saat bendanya berubah. Gerakan kamera tidak perlu.
@@ -73,7 +78,7 @@ export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, on
   const sun = new THREE.DirectionalLight(0xffffff, 1.8);
   sun.position.set(-9, 18, 7);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
   sun.shadow.radius = 4;
   sun.shadow.normalBias = 0.03;
   Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 50 });
@@ -387,7 +392,7 @@ export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, on
   const goal = (mode: '3d' | 'plan') => (mode === 'plan' ? { r: base * 1.04, phi: 0.001, theta: 0 } : { r: base, phi: rad(50), theta: rad(28) });
   let mode: '3d' | 'plan' = calm ? '3d' : 'plan';
   let hovered: string | null = null, picked: string | null = null;
-  let raf = 0, frames = 0;
+  let raf = 0, frames = 0, compiled = false;
   let tween: { t0: number; ms: number; from: THREE.Spherical; to: { r: number; phi: number; theta: number }; a: THREE.Vector3; b: THREE.Vector3 } | null = null;
   let born = calm ? -1e6 : Infinity;
 
@@ -509,7 +514,7 @@ export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, on
   // Hanya menggambar saat ada yang berubah, supaya baterai HP tidak terkuras.
   function wake(n = 40) {
     frames = Math.max(frames, n);
-    if (!raf) raf = requestAnimationFrame(tick);
+    if (compiled && !raf) raf = requestAnimationFrame(tick);
   }
   const fly = (to: { r: number; phi: number; theta: number }, point = target, ms = 1100) => {
     const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
@@ -631,6 +636,24 @@ export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, on
   wake(4);
 
   const now = () => new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+  // Shader disiapkan di latar belakang supaya halaman tidak tersendat.
+  const ready = Promise.race([renderer.compileAsync(scene, camera), new Promise((done) => setTimeout(done, 4000))]).catch(() => {}).then(() => {
+    if (raf === -1) return;
+    compiled = true;
+    born = Math.max(born, born === Infinity || calm ? born : performance.now());
+    wake();
+  });
+
+  // Saat memori habis, browser bisa memutus gambar 3D lalu memulihkannya. Setelah pulih harus digambar ulang.
+  const cut = () => onLost(true);
+  const redraw = () => {
+    renderer.shadowMap.needsUpdate = true;
+    wake();
+    onLost(false);
+  };
+  dom.addEventListener('webglcontextlost', cut);
+  dom.addEventListener('webglcontextrestored', redraw);
+
   return {
     walk: (on) => {
       if (on === walking) return;
@@ -724,6 +747,7 @@ export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, on
       const s = now();
       fly({ r: THREE.MathUtils.clamp(s.radius * k, controls.minDistance, controls.maxDistance), phi: s.phi, theta: s.theta }, controls.target, 450);
     },
+    ready,
     dispose: () => {
       cancelAnimationFrame(raf);
       raf = -1;
@@ -740,7 +764,10 @@ export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, on
           x?.dispose();
         }
       });
+      dom.removeEventListener('webglcontextlost', cut);
+      dom.removeEventListener('webglcontextrestored', redraw);
       renderer.dispose();
+      renderer.forceContextLoss(); // langsung kembalikan memori kartu grafis saat ganti venue
       dom.remove();
     },
   };

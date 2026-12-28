@@ -5,7 +5,6 @@ import { EventList } from '@/components/event-list';
 import { HeroPhoto } from '@/components/hero-photo';
 import { Page } from '@/components/page';
 import { Partners } from '@/components/partners';
-import { VenueSection } from '@/components/venue';
 import { events, gallery, statusLabel } from '@/lib/events';
 import { getLang, href, meta, type LangProps } from '@/lib/i18n';
 import { contact } from '@/lib/site';
@@ -40,7 +39,7 @@ export default async function Home({ params }: LangProps) {
             </p>
           </div>
           <Link className="latest" href={href(lang, `/events/${latest.slug}`)} transitionTypes={['nav-forward']}>
-            <Image src={latest.cover.src} width={latest.cover.w} height={latest.cover.h} sizes="9rem" loading="eager" alt="" />
+            <Image src={latest.cover.src} width={latest.cover.w} height={latest.cover.h} sizes="9rem" loading="eager" fetchPriority="low" alt="" />
             <span>
               <span className="mono">{latest.status === 'completed' ? (en ? 'Latest edition' : 'Edisi terbaru') : en ? 'Up next' : 'Berikutnya'}</span>
               <strong>{latest.title}</strong>
@@ -61,9 +60,18 @@ export default async function Home({ params }: LangProps) {
         <EventList lang={lang} />
       </section>
 
-      <VenueSection lang={lang}>
-        <Link className="btn" href={href(lang, '/partner?as=tenant')}>{en ? 'Ask about a Vol. 5 booth' : 'Tanya booth Vol. 5'}</Link>
-      </VenueSection>
+      <section className="venue-band">
+        <div className="wrap floor-peek">
+          <Link href={href(lang, '/venue')} tabIndex={-1} aria-hidden="true">
+            <Image src="/img/venue-vol5-3d.webp" width={1600} height={1071} sizes="(min-width: 60rem) 62vw, 100vw" alt="" />
+          </Link>
+          <div>
+            <h2>{en ? 'Walk the Vol.\u00a05 floor' : 'Keliling lantai Vol.\u00a05'}</h2>
+            <p>{en ? 'The East Atrium at Living World Alam Sutera in 3D: the gate, the escalators, and all 30 booths. Walk in before the doors open.' : 'East Atrium Living World Alam Sutera dalam 3D: gate, eskalator, dan ke-30 booth-nya. Bisa dijelajahi sebelum acaranya buka.'}</p>
+            <Link className="btn" href={href(lang, '/venue')}>{en ? 'Walk the floor' : 'Keliling venue'}</Link>
+          </div>
+        </div>
+      </section>
 
       <section className="scale">
         <div className="wrap">
