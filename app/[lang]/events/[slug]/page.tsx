@@ -59,7 +59,7 @@ export default async function EventDetail({ params }: Props) {
         </div>
         <div className="detail-pic"><Poster photo={event.cover} name={`poster-${slug}`} lang={lang} sizes="(min-width: 60rem) 34rem, 100vw" /></div>
       </article>
-      {event.vol === 4 && <VenueSection lang={lang} />}
+      {(event.vol === 4 || event.vol === 5) && <VenueSection lang={lang} only={event.vol} />}
       {event.photos.length > 0 && (
         <section className="block wrap">
           <div className="split-head"><h2>{en ? 'Photos' : 'Foto'}</h2></div>

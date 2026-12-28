@@ -150,6 +150,10 @@ button,summary,label{cursor:pointer}
 .venue-list li button:focus-visible{outline-offset:-3px}
 .venue-list b{font-family:var(--mono);font-size:.875rem}
 .none{padding:1.25rem 1rem}
+.tba{font-weight:500;color:var(--soft)}
+.venue-pick{margin:1rem 0 0}
+.plan .ramp{stroke:#b9bfc0}
+.plan .lift{fill:#d3d6d4;stroke:var(--ink)}
 .venue-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem 2rem;margin-top:1.25rem}
 .venue-foot p{max-width:46rem;font-size:.9375rem;color:var(--soft)}
 
@@ -164,7 +168,14 @@ button,summary,label{cursor:pointer}
 .tour-card h3{margin:.35rem 0 .55rem;font-size:clamp(1.5rem,2.4vw,2.25rem)}
 .tour-card .btn{margin-top:.9rem}
 .free .tour-card{left:auto;right:22rem}
-.tour-skip{position:absolute;top:1rem;right:22rem;z-index:4;min-height:2.75rem;background:var(--paper)}
+.tour-skip{position:absolute;top:1rem;right:22rem;z-index:4;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem}
+.tour-skip .btn,.walk-exit{min-height:2.75rem;background:var(--paper)}
+.tour-skip .btn:hover,.walk-exit:hover{background:var(--ink)}
+.venue-tools .go{padding-inline:1.1rem;background:var(--ink);color:#fff}
+.venue-tools .go:hover{background:#33373c}
+.walk-exit{position:absolute;top:1rem;right:1rem;z-index:4}
+.stick{position:absolute;left:1.25rem;bottom:1.25rem;z-index:4;display:grid;place-items:center;width:8rem;height:8rem;border:1px solid var(--ink);border-radius:99px;background:rgb(251 251 248/.8);touch-action:none;user-select:none;-webkit-user-select:none}
+.stick span{width:3.5rem;height:3.5rem;border-radius:99px;background:var(--ink);pointer-events:none}
 
 .scale{padding-block:var(--gap);background:var(--ink);color:#fff}
 .scale h2{max-width:20ch}
@@ -369,7 +380,8 @@ address a{display:inline-flex;align-items:center;min-height:2.75rem;font-weight:
   .venue{grid-template-columns:1fr}
   .venue-list{height:22rem;border:0;border-top:1px solid var(--ink)}
   .touring .venue{grid-template-rows:minmax(0,1fr) auto}
-  .touring:not(.free) .venue-list{display:none}
+  .touring:not(.free) .venue-list,[data-walk] .venue-list{display:none}
+  .walk-exit{top:auto;bottom:1rem}
   .touring .venue-list{height:min(18rem,38svh)}
   .tour-card{top:1rem;bottom:auto}
   .free .tour-card{display:none}

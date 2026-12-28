@@ -42,7 +42,7 @@ export default async function Home({ params }: LangProps) {
           <Link className="latest" href={href(lang, `/events/${latest.slug}`)} transitionTypes={['nav-forward']}>
             <Image src={latest.cover.src} width={latest.cover.w} height={latest.cover.h} sizes="9rem" loading="eager" alt="" />
             <span>
-              <span className="mono">{en ? 'Latest edition' : 'Edisi terbaru'}</span>
+              <span className="mono">{latest.status === 'completed' ? (en ? 'Latest edition' : 'Edisi terbaru') : en ? 'Up next' : 'Berikutnya'}</span>
               <strong>{latest.title}</strong>
               <span>{latest.days[lang]} {latest.month[lang]}, {latest.venue}</span>
               <span className="pill status">{statusLabel[latest.status][lang]}</span>
@@ -56,13 +56,13 @@ export default async function Home({ params }: LangProps) {
       <section className="block wrap">
         <div className="split-head">
           <h2>{en ? 'What’s on' : 'Agenda event'}</h2>
-          <p>{en ? 'The next date is not announced yet. It will be posted first on Instagram, ' : 'Tanggal berikutnya belum diumumkan. Info pertamanya ada di Instagram, '}<a href={contact.instagram} target="_blank" rel="noopener">{contact.handle}</a>.</p>
+          <p>{en ? 'Vol. 5 is next: 15 to 17 January 2027 at Living World Alam Sutera. Updates go up on Instagram, ' : 'Berikutnya Vol. 5: 15 sampai 17 Januari 2027 di Living World Alam Sutera. Kabar terbarunya ada di Instagram, '}<a href={contact.instagram} target="_blank" rel="noopener">{contact.handle}</a>.</p>
         </div>
         <EventList lang={lang} />
       </section>
 
       <VenueSection lang={lang}>
-        <Link className="btn" href={href(lang, '/partner?as=tenant')}>{en ? 'Get a booth next time' : 'Buka booth di event berikutnya'}</Link>
+        <Link className="btn" href={href(lang, '/partner?as=tenant')}>{en ? 'Ask about a Vol. 5 booth' : 'Tanya booth Vol. 5'}</Link>
       </VenueSection>
 
       <section className="scale">

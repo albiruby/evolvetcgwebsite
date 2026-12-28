@@ -56,6 +56,27 @@ const booths = (n: number): Text => ({ en: `${n} booths`, id: `${n} booth` });
 // Terbaru di atas. Angka booth adalah kapasitas dari proposal, bukan jumlah tenant yang hadir.
 export const events: EvolveEvent[] = [
   {
+    slug: 'vol-5',
+    vol: 5,
+    status: 'upcoming',
+    categories: ['tcg'],
+    title: 'Collectiverse Vol. 5',
+    days: { en: '15–17', id: '15–17' },
+    month: { en: 'Jan 2027', id: 'Jan 2027' },
+    start: '2027-01-15',
+    end: '2027-01-17',
+    venue: 'East Atrium, Living World Alam Sutera',
+    city: 'Tangerang Selatan, Banten',
+    summary: { en: 'We open the new year at Living World Alam Sutera, with 30 booths on the venue map.', id: 'Kami buka tahun baru di Living World Alam Sutera, dengan 30 booth di venue map.' },
+    body: [
+      { en: 'We open the new year back at Living World Alam Sutera, this time in the East Atrium.', id: 'Kami buka tahun baru dengan balik ke Living World Alam Sutera, kali ini di East Atrium.' },
+      { en: 'The venue map has 30 booths: two rows in the centre, one group around the lift, and one beside each escalator. Tenant names will follow.', id: 'Di venue map ada 30 booth: dua baris di tengah, satu kelompok mengelilingi lift, dan satu di dekat tiap eskalator. Nama tenant menyusul.' },
+    ],
+    facts: [[capacity, booths(30)]],
+    cover: { src: '/img/venue-map-vol5.webp', w: 1279, h: 1600, alt: { en: 'Vol. 5 venue map: 30 booths in the East Atrium of Living World Alam Sutera, 15 to 17 January', id: 'Venue map Vol. 5: 30 booth di East Atrium Living World Alam Sutera, 15 sampai 17 Januari' }, caption: { en: 'Evolve Collectiverse Vol. 5 venue map', id: 'Venue map Evolve Collectiverse Vol. 5' } },
+    photos: [],
+  },
+  {
     slug: 'vol-4',
     vol: 4,
     status: 'completed',
