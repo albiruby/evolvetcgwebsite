@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { events, statusLabel } from '@/lib/events';
 import { href, type Lang } from '@/lib/i18n';
 import { venues, type VenueMap, type VenueVol } from '@/lib/venue';
 import type { SceneApi } from './venue-scene';
@@ -349,6 +350,40 @@ const heads = {
   },
 };
 
+// Lokasi yang pernah atau akan dipakai. Edisi dan tanggalnya diambil dari lib/events.ts.
+const places = (['Living World Alam Sutera', 'Summarecon Mall Serpong'] as const).map((name, i) => {
+  const here = events.filter((e) => e.venue.endsWith(name));
+  return { name, vol: ([5, 4] as const)[i], latest: here[0], vols: here.map((e) => e.vol).reverse() };
+});
+
+function Places({ lang, vol, onPick }: { lang: Lang; vol: VenueVol; onPick: (vol: VenueVol) => void }) {
+  const en = lang === 'en';
+  return (
+    <ol className="places" aria-label={en ? 'Venue locations' : 'Lokasi venue'}>
+      {places.map((p, i) => (
+        <li key={p.name}>
+          <button type="button" className="place" aria-pressed={vol === p.vol} onClick={() => onPick(p.vol)}>
+            <span className="place-no" aria-hidden="true">{i + 1}</span>
+            <span className="pill status">{statusLabel[p.latest.status][lang]}</span>
+            <strong>{p.name}</strong>
+            <span>{p.latest.venue.split(',')[0]}, {p.latest.days[lang]} {p.latest.month[lang]}</span>
+            <span>{en ? 'Editions here' : 'Edisi di sini'}: Vol. {p.vols.join(', ')}</span>
+          </button>
+        </li>
+      ))}
+      <li>
+        <Link className="place" href={href(lang, '/partner?as=brand')}>
+          <span className="place-no" aria-hidden="true">{places.length + 1}</span>
+          <span className="pill status">{en ? 'To be announced' : 'Segera diumumkan'}</span>
+          <strong>{en ? 'The next venue' : 'Venue berikutnya'}</strong>
+          <span>{en ? 'The location is still open.' : 'Lokasinya masih terbuka.'}</span>
+          <span className="place-go">{en ? 'Offer your space' : 'Tawarkan tempatmu'}</span>
+        </Link>
+      </li>
+    </ol>
+  );
+}
+
 // `page` untuk halaman Venue (judulnya h1). Tanpa `only`, pengunjung bisa berpindah antara denah Vol. 5 dan Vol. 4.
 export function VenueSection({ lang, only, page }: { lang: Lang; only?: VenueVol; page?: boolean }) {
   const [vol, setVol] = useState<VenueVol>(only ?? 5);
@@ -360,13 +395,9 @@ export function VenueSection({ lang, only, page }: { lang: Lang; only?: VenueVol
           {page ? <h1>{en ? 'Walk the floor' : 'Keliling venue'}</h1> : <h2>{en ? `Walk the Vol.\u00a0${vol} floor` : `Keliling lantai Vol.\u00a0${vol}`}</h2>}
           <div>
             <p>{heads[vol][lang]}</p>
-            {!only && (
-              <div className="filters venue-pick" role="group" aria-label={en ? 'Choose a venue' : 'Pilih venue'}>
-                {([5, 4] as const).map((v) => <button key={v} type="button" className="pill cat-all" aria-pressed={vol === v} onClick={() => setVol(v)}>Vol. {v}, {v === 5 ? 'East Atrium' : 'Circle Atrium'}</button>)}
-              </div>
-            )}
           </div>
         </div>
+        {!only && <Places lang={lang} vol={vol} onPick={setVol} />}
       </div>
       {page && <h2 className="sr">{en ? `Vol. ${vol} floor plan` : `Denah Vol. ${vol}`}</h2>}
       <Venue key={vol} lang={lang} vol={vol} />
