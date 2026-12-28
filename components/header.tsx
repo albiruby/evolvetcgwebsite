@@ -53,7 +53,7 @@ export function Header({ lang }: { lang: Lang }) {
                 ? <span key={l} aria-current="true">{l.toUpperCase()}</span>
                 : <a key={l} href={href(l, path)} hrefLang={l} lang={l} aria-label={`${l.toUpperCase()}, ${w.swap}`}>{l.toUpperCase()}</a>))}
             </p>
-            <Link className="btn btn-ghost" href={href(lang, '/partner?as=tenant')} onClick={shut}>{w.booth}</Link>
+            <Link className="btn" href={href(lang, '/partner?as=tenant')} onClick={shut}>{w.booth}</Link>
             <Link className="btn btn-main" href={href(lang, '/partner?as=brand')} onClick={shut}>{w.collab}</Link>
           </div>
         </nav>
