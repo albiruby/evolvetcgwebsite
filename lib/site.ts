@@ -25,4 +25,6 @@ export const partners: { src: string; w: number; h: number; name: string; role: 
   { src: '/img/mitra-hobby-headquarter.webp', w: 420, h: 156, name: 'Hobby Headquarter Indonesia', role: { en: 'Sponsor, Vol. 2', id: 'Sponsor Vol. 2' } },
   { src: '/img/mitra-orang-tua.webp', w: 420, h: 227, name: 'Orang Tua Group', role: { en: 'Supporter, Vol. 4', id: 'Dukungan Vol. 4' } },
   { src: '/img/mitra-crystalline.webp', w: 284, h: 284, name: 'Crystalline', role: { en: 'Tenant water, Vol. 4', id: 'Air minum tenant Vol. 4' } },
+  { src: '/img/mitra-living-world.webp', w: 768, h: 396, name: 'Living World Alam Sutera', role: { en: 'Venue, Vol. 1 and 2', id: 'Venue Vol. 1 dan 2' } },
+  { src: '/img/mitra-summarecon-mall-serpong.webp', w: 558, h: 330, name: 'Summarecon Mall Serpong', role: { en: 'Venue, Vol. 3 and 4', id: 'Venue Vol. 3 dan 4' } },
 ];
