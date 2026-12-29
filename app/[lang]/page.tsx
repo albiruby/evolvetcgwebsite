@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Bento } from '@/components/bento';
 import { HeroPhoto } from '@/components/hero-photo';
+import { HeroTitle } from '@/components/hero-title';
 import { Page } from '@/components/page';
 import { Partners } from '@/components/partners';
 import { events, gallery, statusLabel } from '@/lib/events';
@@ -26,7 +27,7 @@ export default async function Home({ params }: LangProps) {
       <section className="hero">
         <HeroPhoto alt={en ? 'Visitors packed around the card tables in a mall atrium at Evolve Collectiverse Vol. 1' : 'Pengunjung memadati meja-meja kartu di atrium mall saat Evolve Collectiverse Vol. 1'} />
         <div className="hero-in">
-          <h1><span><span>{en ? 'We fill' : 'Kami bikin'}</span></span> <span><span>{en ? 'the atrium' : 'atrium ramai'}</span></span></h1>
+          <HeroTitle lines={en ? ['We fill', 'the atrium'] : ['Kami bikin', 'atrium ramai']} />
           <div className="hero-low">
             <p>{en ? 'Evolve is an event organizer from Tangerang. Since July 2026 we have run four editions of Evolve Collectiverse in two malls.' : 'Evolve adalah event organizer dari Tangerang. Sejak Juli 2026, kami sudah menggelar empat edisi Evolve Collectiverse di dua mall.'}</p>
             <p className="acts">

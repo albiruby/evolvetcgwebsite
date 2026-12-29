@@ -70,12 +70,23 @@ button,summary,label{cursor:pointer}
 .hero-photo img{width:104%;max-width:none;height:108%;margin:-2% 0 0 -2%;object-fit:cover;object-position:50% 40%;translate:calc(var(--px,0)*-22px) calc(var(--py,0)*-16px);transition:translate .5s var(--out)}
 .hero-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(15 16 18/.5),rgb(15 16 18/.38) 35%,rgb(15 16 18/.88))}
 .hero-in{position:relative;display:flex;flex-direction:column;justify-content:flex-end;width:min(112rem,100% - clamp(2.5rem,6vw,6rem));margin-inline:auto;padding-block:2.5rem clamp(1.5rem,3.5svh,2.5rem)}
-.hero h1{font-size:min(15.2vw,33svh,21.5rem);font-weight:900;line-height:.8;white-space:nowrap}
-html[lang=id] .hero h1{font-size:min(14.4vw,30svh,17.8rem)}
-.hero h1>span{display:block;overflow:hidden;padding:.06em .05em .13em 0;margin-bottom:-.09em}
-.hero h1>span>span{display:block;animation:rise .9s var(--out) both}
-.hero h1>span+span>span{animation-delay:.1s}
-@keyframes rise{from{transform:translateY(105%)}}
+.hero h1{font-size:min(13vw,28svh,18.5rem);font-weight:900;line-height:.8;white-space:nowrap}
+html[lang=id] .hero h1{font-size:min(12.2vw,25.5svh,15.2rem)}
+.hero .line{display:block;padding:.06em 0 .04em}
+.hero .line>span{position:relative}
+/* Judul diketik: tiap huruf muncul dari seperempat piksel, setengah, lalu penuh. Kotak .097em = dua piksel font. */
+.typing .line>span{--at:calc(.35s + var(--n)*85ms)}
+.typing .line>span>span{animation:pixel .24s var(--at) step-end backwards}
+.typing .line>span::after{content:"";position:absolute;left:calc(100% + .03em);bottom:.285em;width:.29em;height:.73em;background:currentColor;opacity:0;animation:caret 85ms var(--at) step-end}
+.typing .line>.last::after{animation:caret-end .5s var(--at) step-end 3}
+@keyframes pixel{
+  0%{opacity:0}
+  1%{opacity:1;-webkit-mask:conic-gradient(#000 25%,#0000 0) 0 0/.097em .097em;mask:conic-gradient(#000 25%,#0000 0) 0 0/.097em .097em}
+  50%{-webkit-mask:conic-gradient(#000 25%,#0000 0 50%,#000 0 75%,#0000 0) 0 0/.097em .097em;mask:conic-gradient(#000 25%,#0000 0 50%,#000 0 75%,#0000 0) 0 0/.097em .097em}
+  100%{-webkit-mask:none;mask:none}
+}
+@keyframes caret{0%{opacity:1}}
+@keyframes caret-end{0%{opacity:1}60%{opacity:0}}
 .hero-low{display:flex;align-items:center;justify-content:space-between;gap:1.5rem 3rem;margin-top:1.4rem}
 .hero-low>p:first-child{max-width:37rem;font-size:1.1875rem;line-height:1.5}
 .acts{display:flex;flex-wrap:wrap;gap:.7rem}
@@ -450,8 +461,8 @@ address a{display:inline-flex;align-items:center;min-height:2.75rem;font-weight:
   .split-head{align-items:start}
   .hero{min-height:0}
   .hero-in{padding-top:clamp(9rem,42vw,20rem)}
-  .hero h1{font-size:min(16.8vw,11rem)}
-  html[lang=id] .hero h1{font-size:min(13.9vw,11rem)}
+  .hero h1{font-size:min(15vw,9.5rem)}
+  html[lang=id] .hero h1{font-size:min(12.4vw,9.5rem)}
   .hero-low{flex-direction:column;align-items:flex-start}
   .latest{position:static;width:100%;max-width:27rem;margin-top:1.75rem}
   .scale dl{grid-template-columns:1fr 1fr}
