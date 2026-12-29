@@ -1,20 +1,16 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Bento } from '@/components/bento';
-import { EventList } from '@/components/event-list';
 import { HeroPhoto } from '@/components/hero-photo';
 import { Page } from '@/components/page';
 import { Partners } from '@/components/partners';
 import { events, gallery, statusLabel } from '@/lib/events';
 import { getLang, href, meta, type LangProps } from '@/lib/i18n';
-import { contact } from '@/lib/site';
 
 export async function generateMetadata({ params }: LangProps) {
   const lang = await getLang(params);
   return meta(lang, '/', undefined, lang === 'en' ? 'Evolve is an event organizer from Tangerang. We run Evolve Collectiverse, a trading card and hobby bazaar held in two malls, four times so far.' : 'Evolve adalah event organizer dari Tangerang. Kami penyelenggara Evolve Collectiverse, bazaar kartu dan hobi yang sudah empat kali digelar di dua mall.');
 }
-
-const names = ['Living World Alam Sutera', 'Summarecon Mall Serpong', 'Hobby Headquarter Indonesia', 'Orang Tua Group', 'Si Juki', 'DegensiOtter'];
 
 export default async function Home({ params }: LangProps) {
   const lang = await getLang(params);
@@ -50,14 +46,23 @@ export default async function Home({ params }: LangProps) {
         </div>
       </section>
 
-      <div className="ticker" aria-hidden="true"><p>{[...names, ...names].map((n, i) => <span key={i}>{n}</span>)}</p></div>
-
       <section className="block wrap">
-        <div className="split-head">
+        <div className="agenda-head">
           <h2>{en ? 'What’s on' : 'Agenda event'}</h2>
-          <p>{en ? 'Vol. 5 is next: 15 to 17 January 2027 at Living World Alam Sutera. Updates go up on Instagram, ' : 'Berikutnya Vol. 5: 15 sampai 17 Januari 2027 di Living World Alam Sutera. Kabar terbarunya ada di Instagram, '}<a href={contact.instagram} target="_blank" rel="noopener">{contact.handle}</a>.</p>
+          <Link href={href(lang, '/events')}>{en ? 'See all events' : 'Lihat semua event'}</Link>
         </div>
-        <EventList lang={lang} />
+        <ul className="agenda">
+          {events.map((e) => (
+            <li key={e.slug}>
+              <Link href={href(lang, `/events/${e.slug}`)} transitionTypes={['nav-forward']}>
+                <p className="when">{e.days[lang]} {e.month[lang]}</p>
+                <h3>{e.title}</h3>
+                <p className="where">{e.venue}</p>
+                {e.status !== 'completed' && <span className="pill status">{statusLabel[e.status][lang]}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="venue-band">

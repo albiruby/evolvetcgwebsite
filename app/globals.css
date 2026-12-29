@@ -65,7 +65,7 @@ button,summary,label{cursor:pointer}
 .menu-btn{display:none;min-height:2.75rem;padding:0 1.1rem;border:1px solid var(--ink);border-radius:99px;background:none;font-weight:700}
 
 /* Hero: foto asli memenuhi layar, judul sebesar mungkin di atasnya. */
-.hero{position:relative;isolation:isolate;display:grid;min-height:calc(100svh - var(--top) - 3.6rem);background:var(--ink);color:#fff;overflow:hidden}
+.hero{position:relative;isolation:isolate;display:grid;min-height:calc(100svh - var(--top));background:var(--ink);color:#fff;overflow:hidden}
 .hero-photo{position:absolute;inset:0;z-index:-1}
 .hero-photo img{width:104%;max-width:none;height:108%;margin:-2% 0 0 -2%;object-fit:cover;object-position:50% 40%;translate:calc(var(--px,0)*-22px) calc(var(--py,0)*-16px);transition:translate .5s var(--out)}
 .hero-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(15 16 18/.5),rgb(15 16 18/.38) 35%,rgb(15 16 18/.88))}
@@ -86,9 +86,29 @@ button,summary,label{cursor:pointer}
 .latest strong{font:800 1.5rem/1 var(--display);letter-spacing:-.03em}
 .latest .pill{margin-top:.35rem}
 
-.ticker{border-block:1px solid var(--ink);overflow:hidden;white-space:nowrap}
-.ticker p{display:flex;width:max-content}
-.ticker span{padding:.85rem 1.6rem;border-right:1px solid var(--ink);font:700 1.125rem/1.6 var(--display);letter-spacing:-.01em}
+/* Agenda di beranda: satu baris per edisi, label hanya untuk yang belum lewat. */
+.agenda-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.5rem 2rem;margin-bottom:clamp(1.5rem,3vw,2.5rem)}
+.agenda-head h2{font-size:clamp(2.25rem,4vw,3.5rem)}
+.agenda-head a{display:inline-flex;align-items:center;min-height:2.75rem;font-weight:700}
+.agenda-head a:hover{text-decoration-thickness:2px}
+.agenda{border-top:1px solid var(--line)}
+.agenda li{border-bottom:1px solid var(--line)}
+.agenda a{display:grid;grid-template-columns:13rem 1.1fr 1fr 7rem;gap:.25rem 2rem;align-items:center;min-height:5.25rem;padding:1rem 0;text-decoration:none}
+.agenda h3{font-size:1.625rem;letter-spacing:-.02em;line-height:1.15;text-underline-offset:.15em}
+.agenda a:hover h3{text-decoration:underline;text-decoration-thickness:2px}
+.agenda .when{font-weight:600}
+.agenda .where{color:var(--soft)}
+.agenda .pill{justify-self:end}
+@media (max-width:72rem){
+  .agenda a{grid-template-columns:11rem 1fr auto}
+  .agenda .where{grid-column:2;grid-row:2}
+}
+@media (max-width:36rem){
+  .agenda a{grid-template-columns:1fr auto}
+  .agenda a>*{grid-column:1}
+  .agenda .where{grid-column:1;grid-row:auto}
+  .agenda .pill{grid-column:2;grid-row:1}
+}
 
 /* Daftar event: baris editorial yang cepat dipindai. */
 .filters{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1.5rem}
@@ -469,7 +489,6 @@ address a{display:inline-flex;align-items:center;min-height:2.75rem;font-weight:
 @media (prefers-reduced-motion:no-preference){
   @supports (animation-timeline:view()){
     .hero-photo{animation:sink linear both;animation-timeline:scroll();animation-range:0 100svh}
-    .ticker p{animation:run linear both;animation-timeline:view()}
     .lit span{animation:light linear both;animation-timeline:view(block);animation-timeline:--lit;animation-range:cover calc(18% + var(--k)*38%) cover calc(24% + var(--k)*38%)}
     .lit{view-timeline:--lit block}
     .scale dd{animation:grow linear both;animation-timeline:view();animation-range:entry 10% cover 34%}
@@ -478,7 +497,6 @@ address a{display:inline-flex;align-items:center;min-height:2.75rem;font-weight:
   }
 }
 @keyframes sink{to{transform:translateY(16%) scale(1.06)}}
-@keyframes run{from{transform:translateX(0)}to{transform:translateX(-30%)}}
 @keyframes light{from{color:#8d9296}to{color:#fff}}
 @keyframes grow{from{clip-path:inset(0 0 100% 0);transform:translateY(45%)}to{clip-path:inset(-10%);transform:none}}
 @keyframes lift{from{transform:translateY(56px)}}
