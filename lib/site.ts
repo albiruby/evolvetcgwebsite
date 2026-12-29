@@ -6,7 +6,7 @@ export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:300
 export const contact = {
   phone: '0895-1588-3369',
   phoneIntl: '+6289515883369',
-  email: 'kusumaajovan@gmail.com',
+  email: 'evolvetcgeo@gmail.com',
   instagram: 'https://www.instagram.com/evolvetcg.eo/',
   handle: '@evolvetcg.eo',
 };
