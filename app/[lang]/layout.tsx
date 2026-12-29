@@ -58,7 +58,7 @@ export default async function RootLayout({ children, params }: LangProps & { chi
             <div className="foot-in">
               <p>Evolve TCG EO, Tangerang. 2026.</p>
               <nav aria-label={lang === 'en' ? 'Footer menu' : 'Menu bawah'}>
-                {[...pages, { href: '/partner', label: { en: 'Partner with us', id: 'Kerja sama' } }].map((p) => <Link key={p.href} href={href(lang, p.href)}>{p.label[lang]}</Link>)}
+                {pages.map((p) => <Link key={p.href} href={href(lang, p.href)}>{p.label[lang]}</Link>)}
                 <a href={contact.instagram} target="_blank" rel="noopener">{contact.handle}</a>
               </nav>
             </div>

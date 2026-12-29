@@ -17,6 +17,7 @@ export const pages: { href: string; label: Text }[] = [
   { href: '/events', label: { en: 'Events', id: 'Event' } },
   { href: '/venue', label: { en: 'Venue', id: 'Venue' } },
   { href: '/services', label: { en: 'Services', id: 'Layanan' } },
+  { href: '/partner', label: { en: 'Partners', id: 'Partner' } },
   { href: '/about', label: { en: 'About', id: 'Tentang' } },
   { href: '/contact', label: { en: 'Contact', id: 'Kontak' } },
 ];
