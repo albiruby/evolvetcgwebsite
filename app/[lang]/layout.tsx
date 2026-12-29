@@ -7,8 +7,9 @@ import { asLang, href, langs, type LangProps } from '@/lib/i18n';
 import { contact, pages, siteUrl } from '@/lib/site';
 import '../globals.css';
 
-// Archivo (lisensi OFL) yang dipangkas ke ketebalan 700-900 dan lebar 85-100%, sesuai yang dipakai judul.
-const display = localFont({ src: '../fonts/archivo-judul.woff2', weight: '700 900', declarations: [{ prop: 'font-stretch', value: '85% 100%' }], variable: '--font-display' });
+// Jersey 15 (lisensi OFL), huruf piksel khusus judul. Hurufnya kecil, jadi diperbesar 130% supaya setinggi teks sekitarnya.
+// Hanya ada satu ketebalan; rentang 400-900 mencegah browser menebalkannya secara paksa.
+const display = localFont({ src: '../fonts/jersey-15.woff2', weight: '400 900', declarations: [{ prop: 'size-adjust', value: '130%' }], variable: '--font-display' });
 const body = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-body' });
 
 export const dynamicParams = false;
