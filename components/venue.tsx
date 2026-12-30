@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { events, statusLabel } from '@/lib/events';
 import { href, type Lang } from '@/lib/i18n';
-import { venues, type VenueMap, type VenueVol } from '@/lib/venue';
+import { boothTones, shopTones, venues, type VenueMap, type VenueVol } from '@/lib/venue';
 import type { SceneApi } from './venue-scene';
 
 const words = {
@@ -52,11 +52,12 @@ const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="tru
 // Denah datar ini tampil lebih dulu, dan tetap dipakai kalau browser tidak punya WebGL.
 function Plan({ map, label }: { map: VenueMap; label: string }) {
   const { booths, crew, floor, fountain, gate, lift, pillars, ramps, shops } = map;
+  const tone = boothTones(map);
   return (
     <svg className="plan" viewBox={map.view} role="img" aria-label={label}>
-      {shops.map((s) => (
+      {shops.map((s, i) => (
         <g key={s.name}>
-          <polygon points={s.shape.map((p) => p.join()).join(' ')} />
+          <polygon fill={shopTones[i % shopTones.length][0]} points={s.shape.map((p) => p.join()).join(' ')} />
           <text x={s.at[0]} y={s.at[1]}>{s.name}</text>
         </g>
       ))}
@@ -69,7 +70,7 @@ function Plan({ map, label }: { map: VenueMap; label: string }) {
       {crew && <text x={crew.x} y={crew.y}>Crew</text>}
       {booths.map((b) => (
         <g key={b.id} transform={`translate(${b.x} ${b.y}) rotate(${b.r})`}>
-          <rect className={b.id[0] === 'M' ? 'm' : 'j'} x="-20" y="-20" width="40" height="40" />
+          <rect className="unit" fill={tone.get(b.id)![0]} x="-20" y="-20" width="40" height="40" />
           <text>{b.id}</text>
         </g>
       ))}

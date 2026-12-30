@@ -69,7 +69,7 @@ export default async function Home({ params }: LangProps) {
       <section className="venue-band">
         <div className="wrap floor-peek">
           <Link href={href(lang, '/venue')} tabIndex={-1} aria-hidden="true">
-            <Image src="/img/venue-vol5-3d.webp" width={1600} height={1071} sizes="(min-width: 60rem) 62vw, 100vw" alt="" />
+            <Image src="/img/venue-vol5-atrium.webp" width={1600} height={1071} sizes="(min-width: 60rem) 62vw, 100vw" alt="" />
           </Link>
           <div>
             <h2>{en ? 'Walk the Vol.\u00a05 floor' : 'Keliling lantai Vol.\u00a05'}</h2>

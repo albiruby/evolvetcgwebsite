@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import type { VenueMap } from '@/lib/venue';
+import { boothTones, shopTones, type VenueMap } from '@/lib/venue';
 import { buildCat } from './venue-cat';
-import { buildGate } from './venue-gate';
+import { buildGate, pack } from './venue-gate';
 
 const rad = THREE.MathUtils.degToRad;
-const INK = 0x0f1012, SUN = 0xffc21f, CYAN = 0x6be3e6;
+const INK = 0x0f1012, SUN = 0xffc21f, CYAN = 0x6be3e6, BLUE = 0x1f5fbf;
 const ease = (t: number) => 1 - (1 - t) ** 4;
 
 export type SceneApi = {
@@ -84,7 +84,7 @@ export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, on
   Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 50 });
   scene.add(sun);
 
-  const mat = (color: number, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o });
+  const mat = (color: THREE.ColorRepresentation, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o });
   const add = (geo: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], p: THREE.Vector3, parent: THREE.Object3D = scene) => {
     const mesh = new THREE.Mesh(geo, m);
     mesh.position.copy(p);
@@ -100,14 +100,14 @@ export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, on
   };
 
   // Lantai mall dan panggung bundar
-  const ground = add(new THREE.CylinderGeometry(24, 24, 0.2, 96), mat(0xe4e4dc), new THREE.Vector3(2, -0.32, -1));
+  const ground = add(new THREE.CylinderGeometry(24, 24, 0.2, 96), mat(0xb4c6d6), new THREE.Vector3(2, -0.32, -1));
   ground.castShadow = false;
   const rim = floor.map(([x, y]) => at(x, y));
   const slab = new THREE.ExtrudeGeometry(new THREE.Shape(rim.map((p) => new THREE.Vector2(p.x * 1.035, -p.z * 1.035))), { depth: 0.22, bevelEnabled: false });
   slab.rotateX(-Math.PI / 2);
-  add(slab, mat(0xfbfbf8), new THREE.Vector3(0, -0.22, 0));
+  add(slab, mat(0xf1efe8), new THREE.Vector3(0, -0.22, 0));
   const loop = (h: number, r: number) => {
-    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim.map((p) => p.clone().setY(h)), true, 'centripetal'), 240, r, 8, true), mat(INK));
+    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim.map((p) => p.clone().setY(h)), true, 'centripetal'), 240, r, 8, true), mat(h ? BLUE : INK));
     scene.add(m);
   };
   loop(0, 0.035);
@@ -117,16 +117,18 @@ export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, on
   const pillarMat = mat(0xffffff);
   for (const [x, y] of pillars) {
     add(pillarGeo, pillarMat, at(x, y, 2.2));
-    add(new THREE.CylinderGeometry(0.46, 0.46, 0.16, 32), mat(INK), at(x, y, 0.08));
+    add(new THREE.CylinderGeometry(0.46, 0.46, 0.16, 32), mat(BLUE), at(x, y, 0.08));
+    add(new THREE.CylinderGeometry(0.36, 0.36, 0.5, 32), mat(CYAN), at(x, y, 3.7));
   }
 
   // Toko di sekeliling atrium jadi patokan arah
-  const wallMat = mat(0xd3d4cc), edge = new THREE.LineBasicMaterial({ color: 0x8d9088 });
-  for (const s of shops) {
+  const edge = new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: 0.35 });
+  for (const [i, s] of shops.entries()) {
+    const [roof, wall] = shopTones[i % shopTones.length];
     const shape = new THREE.Shape(s.shape.map(([x, y]) => new THREE.Vector2((x - center.x) / S, -(y - center.y) / S)));
     const geo = new THREE.ExtrudeGeometry(shape, { depth: 1.1, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2);
-    add(geo, [mat(0xf4f4f0), wallMat], new THREE.Vector3(0, -0.2, 0));
+    add(geo, [mat(roof), mat(wall)], new THREE.Vector3(0, -0.2, 0));
     const lines = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), edge);
     lines.position.y = -0.2;
     scene.add(lines);
@@ -145,7 +147,7 @@ export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, on
   if (escalator) {
     esc.position.copy(at(escalator.x, escalator.y, -0.2));
     esc.rotation.y = -rad(escalator.r);
-    for (let i = 0; i < 9; i++) add(new THREE.BoxGeometry(0.4, 0.28 * (i + 1), 2.6), mat(i % 2 ? 0x54595e : 0x6c7278), new THREE.Vector3(-1.6 + i * 0.4, 0.14 * (i + 1), 0), esc);
+    for (let i = 0; i < 9; i++) add(new THREE.BoxGeometry(0.4, 0.28 * (i + 1), 2.6), mat(i % 2 ? 0x39434f : 0x5a6775), new THREE.Vector3(-1.6 + i * 0.4, 0.14 * (i + 1), 0), esc);
   }
   scene.add(esc);
 
@@ -160,20 +162,22 @@ export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, on
     tilt.rotation.z = Math.atan2(tall, len);
     ramp.add(tilt);
     const run = Math.hypot(tall, len);
-    add(new THREE.BoxGeometry(run, 0.3, wide), mat(0x54595e), new THREE.Vector3(0, -0.12, 0), tilt);
-    for (let i = 0; i < 24; i++) add(new THREE.BoxGeometry(0.07, 0.05, wide - 0.2), mat(0xb4babd), new THREE.Vector3(-run / 2 + ((i + 0.5) * run) / 24, 0.05, 0), tilt);
+    add(new THREE.BoxGeometry(run, 0.3, wide), mat(0x39434f), new THREE.Vector3(0, -0.12, 0), tilt);
+    const tread = new THREE.BoxGeometry(0.07, 0.05, wide - 0.2), treadMat = mat(CYAN);
+    for (let i = 0; i < 24; i++) add(tread, treadMat, new THREE.Vector3(-run / 2 + ((i + 0.5) * run) / 24, 0.05, 0), tilt);
     for (const z of [-1, 1]) {
-      add(new THREE.BoxGeometry(run, 0.62, 0.05), mat(0xcfe6ea, { transparent: true, opacity: 0.55 }), new THREE.Vector3(0, 0.32, (z * wide) / 2), tilt).castShadow = false;
+      add(new THREE.BoxGeometry(run, 0.62, 0.05), mat(0x8fe6ee, { transparent: true, opacity: 0.55 }), new THREE.Vector3(0, 0.32, (z * wide) / 2), tilt).castShadow = false;
       add(new THREE.BoxGeometry(run, 0.08, 0.12), mat(INK), new THREE.Vector3(0, 0.66, (z * wide) / 2), tilt);
     }
+    pack(tilt);
     scene.add(ramp);
     solid.push([ramp.position.x, ramp.position.z, ramp.rotation.y, len / 2, wide / 2]);
   }
   if (lift) {
     const w = lift.w / S, d = lift.h / S, p = at(lift.x, lift.y);
-    add(new THREE.BoxGeometry(w, 4.3, d), mat(0xc3c9cb), p.clone().setY(2.15));
-    for (const h of [0.06, 1.45, 2.9, 4.3]) add(new THREE.BoxGeometry(w + 0.06, 0.09, d + 0.06), mat(0x54595e), p.clone().setY(h));
-    flat('LIFT', 2.6, 1.1, p.clone().setY(4.37), 0);
+    add(new THREE.BoxGeometry(w, 4.3, d), mat(0x6f93c4), p.clone().setY(2.15));
+    for (const h of [0.06, 1.45, 2.9, 4.3]) add(new THREE.BoxGeometry(w + 0.06, 0.09, d + 0.06), mat(BLUE), p.clone().setY(h));
+    flat('LIFT', 2.6, 1.1, p.clone().setY(4.37), 0, '#ffffff');
     solid.push([p.x, p.z, 0, w / 2, d / 2]);
   }
 
@@ -198,11 +202,10 @@ export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, on
     scene.add(m);
   }
 
-  // Booth: meja bertaplak hitam dengan dua kursi, sesuai desain booth di proposal
+  // Booth: meja bertaplak dengan dua kursi, satu warna per barisan
   const cloth = new THREE.BoxGeometry(1.36, 0.72, 0.74), topGeo = new THREE.BoxGeometry(1.4, 0.07, 0.78);
-  const seat = new THREE.BoxGeometry(0.4, 0.42, 0.36), back = new THREE.BoxGeometry(0.4, 0.55, 0.07);
-  const clothMat = mat(0x1d1f23), chairMat = mat(0x9aa0a4);
-  const units = new Map<string, { group: THREE.Group; top: THREE.MeshStandardMaterial; base: number; tag: THREE.Sprite; front: THREE.Vector3 }>();
+  const boothTone = boothTones(map);
+  const units = new Map<string, { group: THREE.Group; top: THREE.MeshStandardMaterial; base: string; tag: THREE.Sprite; front: THREE.Vector3 }>();
   const targets: THREE.Object3D[] = [];
   for (const b of booths) {
     const group = new THREE.Group();
@@ -211,14 +214,10 @@ export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, on
     const want = b.face ? new THREE.Vector2(...b.face) : b.row ? new THREE.Vector2(0.3 * b.row, b.row) : new THREE.Vector2(center.x - b.x, center.y - b.y);
     const angle = [0, 90, 180, 270].map((d) => -rad(b.r + d)).sort((p, q) => want.x * Math.sin(q) + want.y * Math.cos(q) - want.x * Math.sin(p) - want.y * Math.cos(p))[0];
     group.rotation.y = angle;
-    const base = b.id[0] === 'M' ? CYAN : 0xffffff;
+    const [base, drape] = boothTone.get(b.id)!;
     const top = mat(base, { roughness: 0.6 });
-    add(cloth, clothMat, new THREE.Vector3(0, 0.36, 0.24), group);
+    add(cloth, mat(drape), new THREE.Vector3(0, 0.36, 0.24), group);
     add(topGeo, top, new THREE.Vector3(0, 0.755, 0.24), group);
-    for (const x of [-0.34, 0.34]) {
-      add(seat, chairMat, new THREE.Vector3(x, 0.21, -0.4), group);
-      add(back, chairMat, new THREE.Vector3(x, 0.62, -0.58), group);
-    }
     const hit = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.9, 1.5), new THREE.MeshBasicMaterial({ visible: false }));
     hit.position.y = 0.95;
     hit.userData.id = b.id;
@@ -232,15 +231,28 @@ export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, on
     units.set(b.id, { group, top, base, tag, front: new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle)) });
   }
 
-  // Pengunjung hanya ilustrasi skala
+  // Semua kursi digambar sekaligus, bukan satu per satu
+  const chairMat = mat(0xc9d0d8), one = new THREE.Matrix4();
+  for (const [w, h, d, y, z] of [[0.4, 0.42, 0.36, 0.21, -0.4], [0.4, 0.55, 0.07, 0.62, -0.58]]) {
+    const chairs = new THREE.InstancedMesh(new THREE.BoxGeometry(w, h, d), chairMat, booths.length * 2);
+    booths.forEach((b, i) => {
+      const { group } = units.get(b.id)!;
+      group.updateMatrix();
+      [-0.34, 0.34].forEach((x, k) => chairs.setMatrixAt(i * 2 + k, one.makeTranslation(x, y, z).premultiply(group.matrix)));
+    });
+    chairs.castShadow = chairs.receiveShadow = true;
+    scene.add(chairs);
+  }
+
+  // Pengunjung hanya ilustrasi skala, sengaja sedikit supaya ringan
   const spots = booths.flatMap((b, i) => {
     const u = units.get(b.id)!;
     const side = new THREE.Vector3(u.front.z, 0, -u.front.x);
-    return Array.from({ length: [1, 2, 0, 2, 1][i % 5] }, (_, k) => u.group.position.clone().addScaledVector(u.front, 1.12 + ((i * 7 + k * 3) % 4) * 0.09).addScaledVector(side, k * 0.62 - 0.3 + ((i * 3) % 5) * 0.06));
+    return Array.from({ length: [1, 0, 0, 1, 0][i % 5] }, (_, k) => u.group.position.clone().addScaledVector(u.front, 1.12 + ((i * 7 + k * 3) % 4) * 0.09).addScaledVector(side, k * 0.62 - 0.3 + ((i * 3) % 5) * 0.06));
   });
-  const bodies = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.17, 0.62, 4, 12), mat(0xffffff), spots.length);
-  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 16, 12), mat(0xffffff), spots.length);
-  const shirts = [0x2b2e33, 0xf4f4f0, 0x0b6f68, 0xc42d1c, 0x7d8489, 0x1f3f7a, 0xd8c9a8];
+  const bodies = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.17, 0.62, 3, 8), mat(0xffffff), spots.length);
+  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 10, 8), mat(0xffffff), spots.length);
+  const shirts = [0x2b2e33, 0xffffff, 0x1b6643, 0xc93a22, 0xe57a22, 0x2456c4, 0x5a6775];
   const skin = [0xe8b990, 0xc98f63, 0xf0cba8];
   const m4 = new THREE.Matrix4();
   spots.forEach((p, i) => {

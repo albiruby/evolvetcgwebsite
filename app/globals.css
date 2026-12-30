@@ -174,16 +174,16 @@ html[lang=id] .hero h1{font-size:min(12.2vw,25.5svh,15.2rem)}
 .floor-peek a:hover img{transform:scale(1.03)}
 .floor-peek p{max-width:30rem;margin:1.25rem 0 1.75rem;color:var(--soft)}
 .venue{display:grid;grid-template-columns:1fr 21rem;border:1px solid var(--ink);border-radius:4px;background:var(--card);overflow:hidden}
-.venue-view{position:relative;height:min(46rem,82svh);overflow:hidden;background:#dfe3e1}
+.venue-view{position:relative;height:min(46rem,82svh);overflow:hidden;background:#d3dee7}
 .canvas,.canvas canvas,.plan{position:absolute;inset:0;width:100%;height:100%}
 .canvas.ready .plan{opacity:0;transition:opacity .4s}
 .canvas canvas{z-index:1;display:block}
 .plan{padding:1rem 1rem 4.5rem}
 .plan text{font:700 13px var(--display);word-spacing:-.08em;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
-.plan polygon{fill:#f4f4f0;stroke:#8d9088}
-.plan .floor{fill:#fbfbf8;stroke:var(--ink);stroke-width:2}
-.plan .water,.plan .m{fill:#6be3e6}.plan .j{fill:#fff}.plan .dark{fill:var(--ink)}.plan .gate{fill:var(--tcg)}
-.plan .m,.plan .j{stroke:var(--ink)}
+.plan polygon{stroke:#5d6670}
+.plan .floor{fill:#f1efe8;stroke:var(--ink);stroke-width:2}
+.plan .water{fill:#6be3e6}.plan .dark{fill:#1f5fbf}.plan .gate{fill:var(--tcg)}
+.plan .unit{stroke:var(--ink)}
 .tip{position:absolute;left:0;top:0;z-index:3;margin:-3.2rem 0 0 .9rem;padding:.4rem .8rem;border-radius:4px;background:var(--ink);color:#fff;font-weight:600;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
 .tip.on{opacity:1}
 .tip b,.venue-now b{margin-right:.35rem;color:var(--cta)}
@@ -209,8 +209,8 @@ html[lang=id] .hero h1{font-size:min(12.2vw,25.5svh,15.2rem)}
 .venue-list b{font-size:.875rem;font-weight:700}
 .none{padding:1.25rem 1rem}
 .tba{font-weight:500;color:var(--soft)}
-.plan .ramp{stroke:#b9bfc0}
-.plan .lift{fill:#d3d6d4;stroke:var(--ink)}
+.plan .ramp{stroke:#5a6775}
+.plan .lift{fill:#7ea3d6;stroke:var(--ink)}
 .venue-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem 2rem;margin-top:1.25rem}
 .venue-foot p{max-width:46rem;font-size:.9375rem;color:var(--soft)}
 

@@ -149,5 +149,26 @@ const vol5: VenueMap = {
   ],
 };
 
+/** Warna meja [permukaan, taplak]. Kuning tidak dipakai karena itu tanda booth yang dipilih. */
+export const mainTone: [string, string] = ['#6be3e6', '#1f5fbf'];
+export const tones: [string, string][] = [['#f2643d', '#a83218'], ['#5b93ea', '#1d3f86'], ['#4db87c', '#1b6643'], ['#ff9440', '#b85312']];
+export const shopTones: [string, string][] = [['#e98a5b', '#a9502a'], ['#7dbb8d', '#3f7a53'], ['#93a5b8', '#55677b'], ['#7eaae0', '#3b659c'], ['#e0b36a', '#9c7230']];
+
+/** Booth J yang bersebelahan dan searah dapat satu warna, jadi tiap barisan gampang dikenali. */
+export function boothTones({ booths, s }: VenueMap) {
+  const out = new Map<string, [string, string]>();
+  let n = -1, last: Booth | undefined;
+  for (const b of booths) {
+    if (b.id[0] === 'M') {
+      out.set(b.id, mainTone);
+      continue;
+    }
+    if (!last || last.row !== b.row || String(last.face) !== String(b.face) || Math.hypot(b.x - last.x, b.y - last.y) > s * 2.6) n++;
+    out.set(b.id, tones[n % tones.length]);
+    last = b;
+  }
+  return out;
+}
+
 export const venues = { 4: vol4, 5: vol5 };
 export type VenueVol = keyof typeof venues;

@@ -143,6 +143,28 @@ function print(family: string, vol: 4 | 5, done: () => void) {
   return tex;
 }
 
+/** Benda kembar (bentuk dan bahan sama) digabung jadi satu kali gambar. */
+export function pack(group: THREE.Object3D) {
+  const twins = new Map<string, THREE.Mesh[]>();
+  for (const o of group.children) {
+    if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh || o.children.length || Array.isArray(o.material)) continue;
+    const key = `${o.geometry.uuid} ${o.material.uuid}`;
+    twins.set(key, [...(twins.get(key) ?? []), o]);
+  }
+  for (const list of twins.values()) {
+    if (list.length < 3) continue;
+    const all = new THREE.InstancedMesh(list[0].geometry, list[0].material, list.length);
+    list.forEach((o, i) => {
+      o.updateMatrix();
+      all.setMatrixAt(i, o.matrix);
+    });
+    all.castShadow = list[0].castShadow;
+    all.receiveShadow = list[0].receiveShadow;
+    group.remove(...list);
+    group.add(all);
+  }
+}
+
 export function buildGate(family: string, edition: number, done: () => void) {
   const vol = edition === 5 ? 5 : 4;
   const gate = new THREE.Group();
@@ -174,7 +196,7 @@ export function buildGate(family: string, edition: number, done: () => void) {
 
   if (vol === 5) {
     // Balon emas, biru, dan putih untuk tema tahun baru
-    const round = new THREE.SphereGeometry(1, 20, 16);
+    const round = new THREE.SphereGeometry(1, 16, 12);
     const tones = [0xffc21f, 0x2f7fe0, 0xffffff, 0x6be3e6].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.35 }));
     for (const s of [-1, 1]) {
       for (let i = 0; i < 17; i++) {
@@ -184,6 +206,7 @@ export function buildGate(family: string, edition: number, done: () => void) {
       }
       for (let i = 0; i < 5; i++) mesh(round, tones[(i + 1) % 4], s * (1.75 + 0.17 * i), 0.17 + 0.16 * (i % 2), -0.5 - 0.12 * (i % 3)).scale.setScalar(0.2);
     }
+    pack(gate);
     return gate;
   }
 
@@ -215,5 +238,6 @@ export function buildGate(family: string, edition: number, done: () => void) {
   gift(-1.95, -0.85, 0.5, 0xc42d1c, 0xffc21f);
   gift(-1.5, -0.8, 0.32, 0xffc21f, 0xc42d1c);
   gift(1.92, -0.84, 0.42, 0xffffff, 0xc42d1c);
+  pack(gate);
   return gate;
 }
