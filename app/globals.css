@@ -209,6 +209,7 @@ html[lang=id] .hero h1{font-size:min(12.2vw,25.5svh,15.2rem)}
 .venue-list b{font-size:.875rem;font-weight:700}
 .none{padding:1.25rem 1rem}
 .tba{font-weight:500;color:var(--soft)}
+.venue-list [aria-pressed=true] .tba{color:var(--ink)}
 .plan .ramp{stroke:#5a6775}
 .plan .lift{fill:#7ea3d6;stroke:var(--ink)}
 .venue-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem 2rem;margin-top:1.25rem}
