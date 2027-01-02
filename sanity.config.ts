@@ -20,6 +20,7 @@ export default defineConfig({
           .title('Isi situs')
           .items([
             S.documentTypeListItem('event').title('Event').child(S.documentTypeList('event').title('Event').defaultOrdering([{ field: 'start', direction: 'desc' }])),
+            S.documentTypeListItem('venueMap').title('Denah 3D').child(S.documentTypeList('venueMap').title('Denah 3D').defaultOrdering([{ field: 'vol', direction: 'desc' }])),
             S.listItem().title('Foto beranda').id('homePhotos').child(S.document().schemaType('homePhotos').documentId('homePhotos')),
           ]),
     }),

@@ -1,5 +1,7 @@
-import { defineArrayMember, defineField, defineType } from 'sanity';
+import { defineArrayMember, defineField, defineType, type CustomValidator } from 'sanity';
 import { categories, statusLabel } from '@/lib/events';
+import { problem, toPlan, type RawPlan } from '@/lib/plan';
+import { VenueInput, blankPlan } from './venue-editor';
 
 const required = 'Wajib diisi';
 
@@ -26,6 +28,14 @@ const photo = defineType({
   ],
 });
 
+/** Satu nomor edisi hanya boleh dipakai satu dokumen per jenis. */
+const freeVol = (type: string, label: string): CustomValidator<number | undefined> => async (vol, { document, getClient }) => {
+  if (!vol || !document) return true;
+  const id = document._id.replace(/^drafts\./, '');
+  const taken = await getClient({ apiVersion: '2026-12-01' }).fetch<number>('count(*[_type == $type && vol == $vol && !(_id in [$id, "drafts." + $id])])', { type, vol, id });
+  return taken ? `${label} ${vol} sudah ada` : true;
+};
+
 const event = defineType({
   name: 'event',
   title: 'Event',
@@ -39,12 +49,7 @@ const event = defineType({
       type: 'number',
       validation: (r) => [
         r.required().integer().positive().error('Isi dengan angka bulat, mulai dari 1'),
-        r.custom(async (vol, { document, getClient }) => {
-          if (!vol || !document) return true;
-          const id = document._id.replace(/^drafts\./, '');
-          const taken = await getClient({ apiVersion: '2026-12-01' }).fetch<number>('count(*[_type == "event" && vol == $vol && !(_id in [$id, "drafts." + $id])])', { vol, id });
-          return taken ? `Vol. ${vol} sudah ada` : true;
-        }),
+        r.custom(freeVol('event', 'Vol.')),
       ],
     }),
     defineField({ name: 'title', title: 'Judul', type: 'string', validation: (r) => r.required().error(required) }),
@@ -108,6 +113,54 @@ const event = defineType({
   },
 });
 
+const number = (name: string) => defineField({ name, type: 'number' });
+
+/** Isinya diatur lewat editor denah, bukan diketik satu per satu. */
+const venuePlan = defineType({
+  name: 'venuePlan',
+  title: 'Denah',
+  type: 'object',
+  components: { input: VenueInput },
+  validation: (r) => r.custom((v) => problem(toPlan((v ?? {}) as RawPlan)) ?? true),
+  fields: [
+    defineField({ name: 'place', title: 'Letak gambar', type: 'object', fields: [number('x'), number('y'), number('w')] }),
+    defineField({
+      name: 'floor',
+      title: 'Lantai',
+      type: 'object',
+      fields: [
+        defineField({ name: 'shape', type: 'string' }),
+        number('x'), number('y'), number('r'),
+        defineField({ name: 'corners', type: 'array', of: [defineArrayMember({ name: 'corner', type: 'object', fields: [number('x'), number('y'), number('bendX'), number('bendY')] })] }),
+      ],
+    }),
+    defineField({
+      name: 'booths',
+      title: 'Booth',
+      type: 'array',
+      of: [defineArrayMember({ name: 'booth', type: 'object', fields: [defineField({ name: 'id', type: 'string' }), defineField({ name: 'tenant', type: 'string' }), number('x'), number('y'), number('r'), defineField({ name: 'front', type: 'string' })] })],
+    }),
+  ],
+});
+
+const venueMap = defineType({
+  name: 'venueMap',
+  title: 'Denah 3D',
+  type: 'document',
+  fields: [
+    defineField({
+      name: 'vol',
+      title: 'Nomor edisi (Vol.)',
+      description: 'Sama dengan nomor di Event. Denahnya tampil di halaman edisi itu dan di halaman Venue.',
+      type: 'number',
+      validation: (r) => [r.required().integer().positive().error('Isi dengan angka bulat, mulai dari 1'), r.custom(freeVol('venueMap', 'Denah Vol.'))],
+    }),
+    defineField({ name: 'image', title: 'Gambar denah', description: 'Buat dijiplak di editor. Tidak tampil di situs, tapi isi CMS ini bisa dibaca publik.', type: 'image', options: { accept: 'image/*' } }),
+    defineField({ name: 'plan', title: 'Denah', type: 'venuePlan', initialValue: blankPlan }),
+  ],
+  preview: { select: { vol: 'vol', media: 'image' }, prepare: ({ vol, media }) => ({ title: vol ? `Denah Vol. ${vol}` : 'Denah baru', media }) },
+});
+
 /** Lima foto "Di lokasi" di beranda. Dokumennya cuma satu. */
 const homePhotos = defineType({
   name: 'homePhotos',
@@ -120,4 +173,4 @@ const homePhotos = defineType({
   preview: { prepare: () => ({ title: 'Foto beranda' }) },
 });
 
-export const types = [text('shortText', 'Teks', 'string'), text('longText', 'Teks', 'text'), text('optionalText', 'Teks', 'string', true), photo, event, homePhotos];
+export const types = [text('shortText', 'Teks', 'string'), text('longText', 'Teks', 'text'), text('optionalText', 'Teks', 'string', true), photo, event, venuePlan, venueMap, homePhotos];
