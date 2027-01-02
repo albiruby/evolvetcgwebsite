@@ -1,7 +1,7 @@
 import type { Text } from './i18n';
 
-// TODO: isi NEXT_PUBLIC_SITE_URL dengan domain asli sebelum online
-export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+// Kalau nanti pakai domain sendiri, isi NEXT_PUBLIC_SITE_URL di Vercel.
+export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.NODE_ENV === 'production' ? 'https://evolvetcgwebsite.vercel.app' : 'http://localhost:3000');
 
 export const contact = {
   phone: '0895-1588-3369',
