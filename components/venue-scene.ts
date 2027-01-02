@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { facing } from '@/lib/plan';
 import { boothTones, shopTones, type VenueMap } from '@/lib/venue';
 import { buildCat } from './venue-cat';
 import { buildGate, pack } from './venue-gate';
@@ -49,10 +50,11 @@ function textTexture(text: string, o: { w: number; h: number; size: number; bg?:
   return t;
 }
 
-export function mountVenue(el: HTMLElement, map: VenueMap, capacity: number, { onHover, onPick, onNear, onLost }: Events): SceneApi {
+export function mountVenue(el: HTMLElement, map: VenueMap, sign: { booths: number; mall: string }, { onHover, onPick, onNear, onLost }: Events): SceneApi {
   const { s: S, center, floor, booths, crew, entrances, escalator, fountain, gate, lift, path, pillars, ramps, shops } = map;
   const at = (x: number, y: number, h = 0) => new THREE.Vector3((x - center.x) / S, h, (y - center.y) / S);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reach = Math.max(24, map.fit * 1.7);
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   const small = matchMedia('(pointer: coarse)').matches; // HP dan tablet: gambar sedikit lebih ringan
   renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.6 : 2));
@@ -81,7 +83,7 @@ export function mountVenue(el: HTMLElement, map: VenueMap, capacity: number, { o
   sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
   sun.shadow.radius = 4;
   sun.shadow.normalBias = 0.03;
-  Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 50 });
+  Object.assign(sun.shadow.camera, { left: 4 - reach, right: reach - 4, top: reach - 4, bottom: 4 - reach, near: 1, far: reach + 26 });
   scene.add(sun);
 
   const mat = (color: THREE.ColorRepresentation, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...o });
@@ -99,8 +101,8 @@ export function mountVenue(el: HTMLElement, map: VenueMap, capacity: number, { o
     scene.add(m);
   };
 
-  // Lantai mall dan panggung bundar
-  const ground = add(new THREE.CylinderGeometry(24, 24, 0.2, 96), mat(0xb4c6d6), new THREE.Vector3(2, -0.32, -1));
+  // Lantai mall dan panggung bundar. Lantai mall melebar kalau atriumnya besar.
+  const ground = add(new THREE.CylinderGeometry(reach, reach, 0.2, 96), mat(0xb4c6d6), new THREE.Vector3(2, -0.32, -1));
   ground.castShadow = false;
   const rim = floor.map(([x, y]) => at(x, y));
   const slab = new THREE.ExtrudeGeometry(new THREE.Shape(rim.map((p) => new THREE.Vector2(p.x * 1.035, -p.z * 1.035))), { depth: 0.22, bevelEnabled: false });
@@ -182,7 +184,7 @@ export function mountVenue(el: HTMLElement, map: VenueMap, capacity: number, { o
   }
 
   const family = getComputedStyle(document.documentElement).getPropertyValue('--font-display') || 'sans-serif';
-  const arch = buildGate(family, map.vol, capacity, () => wake(4));
+  const arch = buildGate(family, map.vol, sign, () => wake(4));
   arch.position.copy(at(gate.x, gate.y));
   arch.rotation.y = -rad(gate.r);
   scene.add(arch);
@@ -210,9 +212,7 @@ export function mountVenue(el: HTMLElement, map: VenueMap, capacity: number, { o
   for (const b of booths) {
     const group = new THREE.Group();
     group.position.copy(at(b.x, b.y));
-    // Dari empat sisi kotak di denah, ambil yang menghadap pengunjung.
-    const want = b.face ? new THREE.Vector2(...b.face) : b.row ? new THREE.Vector2(0.3 * b.row, b.row) : new THREE.Vector2(center.x - b.x, center.y - b.y);
-    const angle = [0, 90, 180, 270].map((d) => -rad(b.r + d)).sort((p, q) => want.x * Math.sin(q) + want.y * Math.cos(q) - want.x * Math.sin(p) - want.y * Math.cos(p))[0];
+    const angle = facing(b, center);
     group.rotation.y = angle;
     const [base, drape] = boothTone.get(b.id)!;
     const top = mat(base, { roughness: 0.6 });
@@ -322,9 +322,9 @@ export function mountVenue(el: HTMLElement, map: VenueMap, capacity: number, { o
       me.z = bz + (me.z - bz) * k * BODY;
     }
     const far = Math.hypot(me.x - 2, me.z + 1);
-    if (far > 21) {
-      me.x = 2 + ((me.x - 2) / far) * 21;
-      me.z = -1 + ((me.z + 1) / far) * 21;
+    if (far > reach - 3) {
+      me.x = 2 + ((me.x - 2) / far) * (reach - 3);
+      me.z = -1 + ((me.z + 1) / far) * (reach - 3);
     }
   };
   // Pengunjung bergeser sedikit supaya kucingnya bisa lewat.

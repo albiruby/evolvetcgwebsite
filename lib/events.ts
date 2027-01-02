@@ -1,4 +1,5 @@
 import type { Text } from './i18n';
+import type { Plan } from './plan';
 
 export type Photo = { src: string; w: number; h: number; alt: Text; caption: Text };
 export type Category = 'tcg' | 'bazaar' | 'festival' | 'brand';
@@ -39,6 +40,8 @@ export type EvolveEvent = {
   facts: [Text, Text][];
   cover: Photo;
   photos: Photo[];
+  /** Denah 3D dari CMS. Tanpa ini dipakai denah di lib/venue.ts, kalau ada. */
+  plan?: Plan;
 };
 
 const crowd: Photo = { src: '/img/hero-1600.webp', w: 1600, h: 1067, alt: { en: 'A crowd around the card tables at Vol. 1', id: 'Keramaian di sekitar meja kartu, Vol. 1' }, caption: { en: 'The crowd at Vol. 1', id: 'Keramaian Vol. 1' } };

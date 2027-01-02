@@ -1,8 +1,8 @@
 import type { EvolveEvent } from './events';
 import type { Text } from './i18n';
+import { buildMap, inOrder, outline, type Booth, type Front, type P, type Plan } from './plan';
 
 // Dijiplak dari Venue Map Vol. 4 di "PPT Event.pdf". Koordinat dalam piksel denah itu, putaran dalam derajat.
-export type Booth = { id: string; tenant: string; x: number; y: number; r: number; row?: 1 | -1; face?: [number, number] };
 
 const center = { x: 712, y: 585, r: 280 };
 
@@ -32,21 +32,21 @@ const ring: [string, string, number, number, number][] = [
 ];
 
 // Dua pasang baris di tengah, masing-masing saling membelakangi.
-const rows: { from: [number, number]; to: [number, number]; row: 1 | -1; booths: [string, string][] }[] = [
-  { from: [585, 541], to: [800, 473], row: -1, booths: [['M3', 'Card Sanctuary'], ['J8', 'MythCard'], ['J9', 'NEFS28Poke.Art'], ['J10', 'NEFS28Poke.Art'], ['J11', 'Tisiji'], ['M4', 'Fairyclouds']] },
-  { from: [598, 584], to: [813, 516], row: 1, booths: [['M6', 'Pokejo x Pokecyn'], ['J12', 'Bricktalk'], ['J13', 'Bricktalk'], ['J14', 'Bricktalk'], ['J15', 'Pokeiko TCG'], ['M7', 'High Voltage']] },
-  { from: [618, 650], to: [832, 582], row: -1, booths: [['M8', 'Pokedex Indonesia'], ['J16', 'Archaos TCG x Peternak Pokemon'], ['J17', 'Ojajan Kartu'], ['J18', 'Ogre Neverland'], ['J19', 'Gameopoly'], ['M9', 'PokeChoice x Lunaria']] },
-  { from: [631, 692], to: [846, 624], row: 1, booths: [['M10', 'Uta Duckards x Lillipupz'], ['J20', 'AlcaryxVault'], ['J21', 'Pokevault'], ['J22', 'Pokevault'], ['J23', 'Pokevault'], ['M11', 'Palda TCG']] },
+const rows: { from: P; to: P; front: Front; booths: [string, string][] }[] = [
+  { from: [585, 541], to: [800, 473], front: 'up', booths: [['M3', 'Card Sanctuary'], ['J8', 'MythCard'], ['J9', 'NEFS28Poke.Art'], ['J10', 'NEFS28Poke.Art'], ['J11', 'Tisiji'], ['M4', 'Fairyclouds']] },
+  { from: [598, 584], to: [813, 516], front: 'down', booths: [['M6', 'Pokejo x Pokecyn'], ['J12', 'Bricktalk'], ['J13', 'Bricktalk'], ['J14', 'Bricktalk'], ['J15', 'Pokeiko TCG'], ['M7', 'High Voltage']] },
+  { from: [618, 650], to: [832, 582], front: 'up', booths: [['M8', 'Pokedex Indonesia'], ['J16', 'Archaos TCG x Peternak Pokemon'], ['J17', 'Ojajan Kartu'], ['J18', 'Ogre Neverland'], ['J19', 'Gameopoly'], ['M9', 'PokeChoice x Lunaria']] },
+  { from: [631, 692], to: [846, 624], front: 'down', booths: [['M10', 'Uta Duckards x Lillipupz'], ['J20', 'AlcaryxVault'], ['J21', 'Pokevault'], ['J22', 'Pokevault'], ['J23', 'Pokevault'], ['M11', 'Palda TCG']] },
 ];
 
-const booths: Booth[] = [
+const plan4: Plan = { floor: { round: center }, booths: inOrder([
   ...ring.map(([id, tenant, x, y, r]) => ({ id, tenant, x, y, r })),
-  ...rows.flatMap(({ from, to, row, booths }) =>
-    booths.map(([id, tenant], i) => ({ id, tenant, row, r: -17.5, x: from[0] + ((to[0] - from[0]) * i) / 5, y: from[1] + ((to[1] - from[1]) * i) / 5 })),
+  ...rows.flatMap(({ from, to, front, booths }) =>
+    booths.map(([id, tenant], i) => ({ id, tenant, front, r: -17.5, x: from[0] + ((to[0] - from[0]) * i) / 5, y: from[1] + ((to[1] - from[1]) * i) / 5 })),
   ),
-].sort((a, b) => a.id[0].localeCompare(b.id[0]) || +a.id.slice(1) - +b.id.slice(1));
+]) };
 
-const pillars: [number, number][] = [[715, 306], [931, 415], [991, 593], [877, 807], [697, 863], [481, 752], [424, 576], [536, 363]];
+const pillars: P[] = [[715, 306], [931, 415], [991, 593], [877, 807], [697, 863], [481, 752], [424, 576], [536, 363]];
 const gate = { x: 975, y: 500, r: 72.6, w: 112 };
 const crew = { x: 911, y: 461, r: -22 };
 const fountain = { x: 413, y: 676, r: 55 };
@@ -61,10 +61,8 @@ const shops: { name: string; at: [number, number]; r: number; shape: [number, nu
   { name: 'Starbucks', at: [1115, 885], r: 0, shape: [[1042, 762], [1176, 830], [1257, 806], [1257, 960], [975, 960], [946, 870], [1004, 815]] },
 ];
 
-type P = [number, number];
-export type VenueVol = 4 | 5;
 export type VenueMap = {
-  vol: VenueVol;
+  vol: number;
   /** Piksel denah per satuan 3D. */
   s: number;
   center: { x: number; y: number };
@@ -74,7 +72,8 @@ export type VenueMap = {
   floor: P[];
   booths: Booth[];
   pillars: P[];
-  gate: { x: number; y: number; r: number; w: number };
+  /** `guess`: letaknya belum dicatat, jadi diperkirakan dari bentuk lantai. */
+  gate: { x: number; y: number; r: number; w: number; guess?: true };
   crew?: { x: number; y: number; r: number };
   fountain?: { x: number; y: number; r: number };
   escalator?: { x: number; y: number; r: number };
@@ -84,6 +83,10 @@ export type VenueMap = {
   shops: typeof shops;
   /** Booth yang menyala di pemberhentian ketiga tur. */
   row: string[];
+  /** Booth yang disebut di teks tur edisi ini. */
+  named?: string[];
+  /** Tur dan teksnya dihitung dari denah, bukan ditulis khusus. */
+  auto?: true;
   /** Jalur kamera tur: [posisi scroll 0..1, jarak (x jarak penuh), kemiringan, arah, titik pandang x, y, z] */
   path: number[][];
   /** Gambar dari denah 3D ini untuk beranda, dan isi venue yang disebut di sana. */
@@ -92,9 +95,10 @@ export type VenueMap = {
 
 const vol4: VenueMap = {
   vol: 4, s: 28, center, fit: 12.6, view: '240 120 1015 838',
-  floor: Array.from({ length: 96 }, (_, i): P => [center.x + center.r * Math.cos((i * Math.PI) / 48), center.y + center.r * Math.sin((i * Math.PI) / 48)]),
-  booths, pillars, gate, crew, fountain, escalator, ramps: [], entrances, shops,
+  floor: outline(plan4.floor),
+  booths: plan4.booths, pillars, gate, crew, fountain, escalator, ramps: [], entrances, shops,
   row: ['J1', 'J2', 'J3', 'J4', 'J5', 'J6', 'J7'],
+  named: ['J1', 'J2', 'J3', 'J4', 'J5', 'J6', 'J7'],
   path: [
     [0, 1.12, 26, -12, 0, 0, 0],
     [0.12, 1.08, 28, -6, 0, 0, 0],
@@ -109,26 +113,27 @@ const vol4: VenueMap = {
 };
 
 // Dijiplak dari "venue-map-vol5.jpg". Nama tenant belum ada di denah itu, jadi dikosongkan.
-const line = (ids: string, from: P, step: P, face: P): Booth[] => ids.split(' ').map((id, i) => ({ id, tenant: '', r: 0, face, x: from[0] + step[0] * i, y: from[1] + step[1] * i }));
+const line = (ids: string, from: P, step: P, front: Front): Booth[] => ids.split(' ').map((id, i) => ({ id, tenant: '', r: 0, front, x: from[0] + step[0] * i, y: from[1] + step[1] * i }));
 const box = (x: number, y: number, w: number, h: number): P[] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
-const curve = (a: P, c: P, b: P): P[] => Array.from({ length: 24 }, (_, i): P => {
-  const t = i / 24, u = 1 - t;
-  return [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]];
-});
+
+const plan5: Plan = {
+  floor: { corners: [{ at: [275, 697], bend: [620, 610] }, { at: [1015, 716], bend: [978, 848] }, { at: [1015, 978], bend: [620, 1090] }, { at: [275, 997] }] },
+  booths: inOrder([
+    ...line('J1 J2 J3', [326, 733], [49.7, 0], 'down'),
+    ...line('M1 J4 J5 J6 J7 J8 M2', [396, 817], [49.5, 0], 'up'),
+    ...line('M3 J9 J10 J11 J12 J13 M4', [396, 865], [49.5, 0], 'down'),
+    ...line('J14 J15 J16 M8', [558, 985], [49.7, 0], 'up'),
+    ...line('M5 J17 J18', [801, 733], [59.7, 0], 'up'),
+    ...line('J19 J20 J21', [801, 788], [0, 55], 'left'),
+    ...line('M6 J22 M7', [801, 953], [59.7, 0], 'down'),
+  ]),
+};
 
 const vol5: VenueMap = {
   vol: 5, s: 31, center: { x: 640, y: 848 }, fit: 13.6, view: '180 550 920 612',
   peek: { src: '/img/venue-vol5-atrium.webp', w: 1600, h: 1071, sights: { en: 'the gate, the escalators', id: 'gate, eskalator' } },
-  floor: [...curve([275, 697], [620, 610], [1015, 716]), ...curve([1015, 716], [978, 848], [1015, 978]), ...curve([1015, 978], [620, 1090], [275, 997]), [275, 997]],
-  booths: [
-    ...line('J1 J2 J3', [326, 733], [49.7, 0], [0, 1]),
-    ...line('M1 J4 J5 J6 J7 J8 M2', [396, 817], [49.5, 0], [0, -1]),
-    ...line('M3 J9 J10 J11 J12 J13 M4', [396, 865], [49.5, 0], [0, 1]),
-    ...line('J14 J15 J16 M8', [558, 985], [49.7, 0], [0, -1]),
-    ...line('M5 J17 J18', [801, 733], [59.7, 0], [0, -1]),
-    ...line('J19 J20 J21', [801, 788], [0, 55], [-1, 0]),
-    ...line('M6 J22 M7', [801, 953], [59.7, 0], [0, 1]),
-  ].sort((a, b) => a.id[0].localeCompare(b.id[0]) || +a.id.slice(1) - +b.id.slice(1)),
+  floor: outline(plan5.floor),
+  booths: plan5.booths,
   pillars: [[285, 701], [708, 667], [285, 997], [708, 1029]],
   gate: { x: 275, y: 841, r: -90, w: 72 },
   // Arah naik turunnya mengikuti panah di denah: yang bawah masuk dari kiri, yang atas keluar di kanan.
@@ -143,6 +148,7 @@ const vol5: VenueMap = {
     { name: 'Remboelan', at: [860, 1106], r: 0, shape: box(769, 1066, 181, 80) },
   ],
   row: ['M3', 'J9', 'J10', 'J11', 'J12', 'J13', 'M4'],
+  named: ['M1', 'M2', 'M3', 'M4', 'J4', 'J5', 'J6', 'J7', 'J8', 'J9', 'J10', 'J11', 'J12', 'J13'],
   path: [
     [0, 1.02, 24, -10, 0, 0, 0],
     [0.12, 1, 26, -8, 0, 0, 0],
@@ -170,17 +176,19 @@ export function boothTones({ booths, s }: VenueMap) {
       out.set(b.id, mainTone);
       continue;
     }
-    if (!last || last.row !== b.row || String(last.face) !== String(b.face) || Math.hypot(b.x - last.x, b.y - last.y) > s * 2.6) n++;
+    if (!last || last.front !== b.front || Math.hypot(b.x - last.x, b.y - last.y) > s * 2.6) n++;
     out.set(b.id, tones[n % tones.length]);
     last = b;
   }
   return out;
 }
 
-export const venues: Record<VenueVol, VenueMap> = { 4: vol4, 5: vol5 };
+export const venues: Record<number, VenueMap | undefined> = { 4: vol4, 5: vol5 };
+/** Isi denah Vol. 4 dan 5 dalam bentuk yang sama dengan CMS. */
+export const plans: Record<number, Plan | undefined> = { 4: plan4, 5: plan5 };
 
-/** Edisi yang punya denah 3D, terbaru di atas. */
+/** Edisi yang punya denah 3D, terbaru di atas. Denah dari CMS didahulukan. */
 export const mapped = (events: EvolveEvent[]) => events.flatMap((event) => {
-  const map = (venues as Record<number, VenueMap | undefined>)[event.vol];
+  const map = event.plan ? buildMap(event.vol, event.plan, venues[event.vol]) : venues[event.vol];
   return map ? [{ vol: map.vol, event, map }] : [];
 });

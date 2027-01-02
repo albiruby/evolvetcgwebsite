@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import type { VenueVol } from '@/lib/venue';
 
 // Bentuk lengkung mengikuti gate asli di Vol. 1 dan 2, warnanya mengikuti poster salju Vol. 4.
 const HALF = 2.2, TOP = 4, OPEN = 1.35, HEAD = 2.65, DEPTH = 0.7, PX = 349;
@@ -14,18 +13,27 @@ function outline() {
   return s;
 }
 
-const prints: Record<VenueVol, { sky: [string, string, string]; venue: string[] }> = {
+type Look = { sky: [string, string, string]; venue: string[] };
+const prints: Record<number, Look | undefined> = {
   4: { sky: ['#2f86d6', '#6cc3f2', '#d5f3fb'], venue: ['Summarecon', 'Mall', 'Serpong'] },
   5: { sky: ['#123f9c', '#2f7fe0', '#8fd0fb'], venue: ['Living', 'World', 'Alam Sutera'] },
 };
+/** Gate untuk edisi tanpa hiasan khusus: nama mall dibagi ke paling banyak tiga baris. */
+const plain = (mall: string): Look => {
+  const venue = mall.split(' ').reduce<string[]>((lines, word) => {
+    const last = lines.at(-1);
+    return last && (last.length + word.length < 11 || lines.length === 3) ? [...lines.slice(0, -1), `${last} ${word}`] : [...lines, word];
+  }, []);
+  return { sky: ['#1f5fbf', '#4f9be6', '#bfe4fa'], venue };
+};
 
-function print(family: string, vol: VenueVol, booths: number, done: () => void) {
+function print(family: string, vol: number, { booths, mall }: { booths: number; mall: string }, done: () => void) {
   const c = document.createElement('canvas');
   c.width = HALF * 2 * PX;
   c.height = TOP * PX;
   const g = c.getContext('2d')!;
   const X = (x: number) => (x + HALF) * PX, Y = (y: number) => (TOP - y) * PX;
-  const look = prints[vol];
+  const look = prints[vol] ?? plain(mall);
   const sky = g.createLinearGradient(0, 0, 0, c.height);
   sky.addColorStop(0, look.sky[0]);
   sky.addColorStop(0.45, look.sky[1]);
@@ -69,7 +77,7 @@ function print(family: string, vol: VenueVol, booths: number, done: () => void) 
     }
     g.restore();
   };
-  for (const [x, y, r, a] of [[-1.95, 2.75, 0.17, 0.95], [-1.55, 2.5, 0.1, 0.8], [1.95, 2.75, 0.17, 0.95], [1.55, 2.5, 0.1, 0.8], [-1.98, 0.75, 0.13, 0.9], [-1.55, 0.5, 0.19, 0.95], [1.98, 0.75, 0.13, 0.9], [1.55, 0.5, 0.19, 0.95], [-1.72, 3.2, 0.11, 0.9], [1.72, 3.2, 0.11, 0.9]]) (vol === 5 ? burst : flake)(x, y, r, a);
+  for (const [x, y, r, a] of [[-1.95, 2.75, 0.17, 0.95], [-1.55, 2.5, 0.1, 0.8], [1.95, 2.75, 0.17, 0.95], [1.55, 2.5, 0.1, 0.8], [-1.98, 0.75, 0.13, 0.9], [-1.55, 0.5, 0.19, 0.95], [1.98, 0.75, 0.13, 0.9], [1.55, 0.5, 0.19, 0.95], [-1.72, 3.2, 0.11, 0.9], [1.72, 3.2, 0.11, 0.9]]) if (prints[vol]) (vol === 5 ? burst : flake)(x, y, r, a);
 
   // Judul melengkung seperti di gate asli
   const arc = (text: string, size: number, y: number, bend: number, fill: string | CanvasGradient, line: number, gap = 0) => {
@@ -115,18 +123,18 @@ function print(family: string, vol: VenueVol, booths: number, done: () => void) 
     g.fill();
     g.stroke();
   };
-  const word = (text: string, x: number, y: number, size: number) => {
+  const word = (text: string, x: number, y: number, size: number, max?: number) => {
     g.font = `800 ${size}px ${family}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillStyle = NAVY;
-    g.fillText(text, X(x), Y(y));
+    g.fillText(text, X(x), Y(y), max);
   };
   word('ORGANIZED BY', -LEG, 2.02, 27);
   plate(-LEG, 1.62, 0.64, 0.54);
   word('VENUE BY', LEG, 2.02, 27);
   plate(LEG, 1.62, 0.64, 0.54);
-  look.venue.forEach((t, i) => word(t, LEG, 1.77 - i * 0.15, 29));
+  look.venue.forEach((t, i) => word(t, LEG, 1.62 + ((look.venue.length - 1) / 2 - i) * 0.15, 29, prints[vol] ? undefined : 0.58 * PX));
   word(`VOL. ${vol}`, -LEG, 1.12, 48);
   word(`${booths} BOOTHS`, LEG, 1.12, 31);
 
@@ -166,7 +174,7 @@ export function pack(group: THREE.Object3D) {
   }
 }
 
-export function buildGate(family: string, vol: VenueVol, booths: number, done: () => void) {
+export function buildGate(family: string, vol: number, sign: { booths: number; mall: string }, done: () => void) {
   const gate = new THREE.Group();
   const shape = outline();
   const mesh = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, shadow = true) => {
@@ -182,7 +190,7 @@ export function buildGate(family: string, vol: VenueVol, booths: number, done: (
   const face = new THREE.ShapeGeometry(shape, 16);
   const uv = face.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + HALF) / (HALF * 2), uv.getY(i) / TOP);
-  const paper = new THREE.MeshBasicMaterial({ map: print(family, vol, booths, done) });
+  const paper = new THREE.MeshBasicMaterial({ map: print(family, vol, sign, done) });
   mesh(face, paper, 0, 0, DEPTH / 2 + 0.01, false);
   mesh(face, paper, 0, 0, -DEPTH / 2 - 0.01, false).rotation.y = Math.PI;
 
@@ -206,6 +214,10 @@ export function buildGate(family: string, vol: VenueVol, booths: number, done: (
       }
       for (let i = 0; i < 5; i++) mesh(round, tones[(i + 1) % 4], s * (1.75 + 0.17 * i), 0.17 + 0.16 * (i % 2), -0.5 - 0.12 * (i % 3)).scale.setScalar(0.2);
     }
+    pack(gate);
+    return gate;
+  }
+  if (vol !== 4) {
     pack(gate);
     return gate;
   }

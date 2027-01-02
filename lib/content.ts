@@ -5,6 +5,7 @@ import { dataset, projectId } from '@/sanity/env';
 import { shortDate } from './editions';
 import { categories, events, gallery, galleryNote, statusLabel, type Category, type EvolveEvent, type Photo, type Status } from './events';
 import type { Text } from './i18n';
+import { problem, toPlan, type Plan, type RawPlan } from './plan';
 import { mapped } from './venue';
 
 export type Content = { events: EvolveEvent[]; gallery: Photo[]; galleryNote: Text };
@@ -22,13 +23,15 @@ type RawEvent = {
   hours?: RawText; hall?: string | null; mall?: string; city?: string; booths?: number | null;
   summary?: RawText; body?: RawText[] | null; facts?: { label?: RawText; value?: RawText }[] | null; cover?: RawPhoto | null; photos?: RawPhoto[] | null;
 };
-type Raw = { events: RawEvent[]; home: { note?: RawText; photos?: RawPhoto[] | null } | null };
+type RawMap = { vol?: number; plan?: RawPlan | null };
+type Raw = { events: RawEvent[]; maps?: RawMap[] | null; home: { note?: RawText; photos?: RawPhoto[] | null } | null };
 
 const photo = '{ alt, caption, "src": asset->url, "w": asset->metadata.dimensions.width, "h": asset->metadata.dimensions.height }';
 const query = `{
   "events": *[_type == "event"] | order(start desc, vol desc) {
     vol, title, status, categories, start, end, hours, hall, mall, city, booths, summary, body, facts, cover ${photo}, photos[] ${photo}
   },
+  "maps": *[_type == "venueMap"] | order(_id) { vol, plan { floor { shape, x, y, r, corners[] { x, y, bendX, bendY } }, booths[] { id, tenant, x, y, r, front } } },
   "home": *[_id == "homePhotos"][0] { note, photos[] ${photo} }
 }`;
 
@@ -65,15 +68,29 @@ const toEvent = (e: RawEvent): EvolveEvent | undefined => {
   };
 };
 
-function toContent({ events: list, home }: Raw): Content {
-  const found = some(list.map(toEvent)).filter((e, i, all) => all.findIndex((x) => x.vol === e.vol) === i);
+/** Denah dari CMS per edisi. Yang belum lengkap dilewati, jadi edisi itu memakai denah di kode atau tampil tanpa denah. */
+const toPlans = (maps: RawMap[]) => {
+  const plans = new Map<number, Plan>();
+  for (const { vol, plan: raw } of maps) {
+    if (!vol || !raw || plans.has(vol)) continue;
+    const plan = toPlan(raw), wrong = problem(plan);
+    if (wrong) console.warn(`Denah Vol. ${vol} di CMS dilewati. ${wrong}.`);
+    else plans.set(vol, plan);
+  }
+  return plans;
+};
+
+function toContent({ events: list, maps, home }: Raw): Content {
+  const plans = toPlans(maps ?? []);
+  const withPlan = (e: EvolveEvent): EvolveEvent => (plans.has(e.vol) ? { ...e, plan: plans.get(e.vol) } : e);
+  const found = some(list.map(toEvent)).filter((e, i, all) => all.findIndex((x) => x.vol === e.vol) === i).map(withPlan);
   // Halaman menghitung dari edisi yang sudah selesai dan membuka denah 3D, jadi keduanya harus ada.
   const ready = found.some((e) => e.status === 'completed' && e.booths) && mapped(found).length > 0;
   const photos = some((home?.photos ?? []).map(toPhoto));
-  return { ...builtIn, ...(ready && { events: found }), ...(photos.length === gallery.length && { gallery: photos, galleryNote: toText(home?.note) }) };
+  return { ...builtIn, events: ready ? found : events.map(withPlan), ...(photos.length === gallery.length && { gallery: photos, galleryNote: toText(home?.note) }) };
 }
 
-/** Event dan foto beranda untuk semua halaman: dari CMS kalau ada, kalau tidak dari lib/events.ts. */
+/** Event, denah, dan foto beranda untuk semua halaman: dari CMS kalau ada, kalau tidak dari kode. */
 export const getContent = cache(async (): Promise<Content> => {
   if (!client) return builtIn;
   try {

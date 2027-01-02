@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import { hallOf, mallOf, placeOf, range } from '@/lib/editions';
 import { statusLabel, type EvolveEvent } from '@/lib/events';
 import { href, type Lang } from '@/lib/i18n';
-import { boothTones, mapped, shopTones, venues, type VenueMap, type VenueVol } from '@/lib/venue';
+import { rowText } from '@/lib/plan';
+import { boothTones, mapped, shopTones, type VenueMap } from '@/lib/venue';
 import type { SceneApi } from './venue-scene';
 
 const words = {
@@ -15,23 +16,22 @@ const words = {
 
 // Tur scroll: di atas titik ini kamera dilepas dan denah bisa dipakai bebas.
 const FREE = 0.875;
-const rowNames = venues[4].row.map((id) => venues[4].booths.find((b) => b.id === id)!.tenant).join(', ');
 const last = { en: ['Your table could be here', 'Turn the plan, walk around it yourself, or search the list.'], id: ['Mejamu bisa ada di sini', 'Putar denahnya, keliling langsung, atau cari di daftar.'] };
 // Pemberhentian pertama disusun dari data event, sisanya khusus untuk denah masing-masing.
-const stops: Record<VenueVol, Record<Lang, string[][]>> = {
-  4: {
+const stops: Record<number, (map: VenueMap) => Record<Lang, string[][]>> = {
+  4: (map) => ({
     en: [
       ['Through the gate', 'Entry was free, with doors open from 10:00 to 22:00.'],
-      ['Along booths J1 to J7', `${rowNames}.`],
+      ['Along booths J1 to J7', rowText(map, 'en')],
       last.en,
     ],
     id: [
       ['Lewat gate', 'Masuk gratis, buka dari jam 10.00 sampai 22.00.'],
-      ['Menyusuri booth J1 sampai J7', `${rowNames}.`],
+      ['Menyusuri booth J1 sampai J7', rowText(map, 'id')],
       last.id,
     ],
-  },
-  5: {
+  }),
+  5: () => ({
     en: [
       ['Through the gate', 'It opens straight onto the centre rows.'],
       ['Along the centre rows', 'M1 to M4 and J4 to J13 stand back to back: 14 tables in the middle of the atrium.'],
@@ -42,7 +42,16 @@ const stops: Record<VenueVol, Record<Lang, string[][]>> = {
       ['Menyusuri barisan tengah', 'M1 sampai M4 dan J4 sampai J13 berdiri saling membelakangi: 14 meja di tengah atrium.'],
       last.id,
     ],
-  },
+  }),
+};
+
+// Denah baru dari CMS belum punya teks sendiri, jadi disusun dari isinya.
+const plainStops = (map: VenueMap): Record<Lang, string[][]> => {
+  const a = map.row[0], b = map.row.at(-1)!;
+  return {
+    en: [['Through the gate', 'From here the whole floor opens up.'], [a === b ? `At booth ${a}` : `From booth ${a} to ${b}`, rowText(map, 'en')], last.en],
+    id: [['Lewat gate', 'Dari sini seluruh lantainya kelihatan.'], [a === b ? `Di booth ${a}` : `Dari booth ${a} sampai ${b}`, rowText(map, 'id')], last.id],
+  };
 };
 
 const boothsOf = (e: EvolveEvent, map: VenueMap) => e.booths ?? map.booths.length;
@@ -106,7 +115,7 @@ export function Venue({ lang, event, map }: { lang: Lang; event: EvolveEvent; ma
   const { vol } = map;
   const { booths } = map;
   const t = words[lang];
-  const cards = [above(event, map, lang), ...stops[vol][lang]];
+  const cards = [above(event, map, lang), ...(map.auto ? plainStops : stops[vol])(map)[lang]];
   const box = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLParagraphElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -235,7 +244,7 @@ export function Venue({ lang, event, map }: { lang: Lang; event: EvolveEvent; ma
         const [{ mountVenue }] = await Promise.all([import('./venue-scene'), document.fonts.ready]);
         await new Promise((next) => setTimeout(next)); // beri giliran ke sentuhan dan scroll
         if (gone) return;
-        api.current = mountVenue(el, map, boothsOf(event, map), {
+        api.current = mountVenue(el, map, { booths: boothsOf(event, map), mall: mallOf(event) }, {
           onHover: (id, x, y) => {
             setOver(id);
             tip.current?.style.setProperty('translate', `${x}px ${y}px`);
@@ -351,7 +360,7 @@ const head = (e: EvolveEvent, map: VenueMap, lang: Lang) => {
   return lang === 'en' ? `The ${place}, planned for ${n} booths on ${range(e, lang)}. Built in 3D from the Vol. ${e.vol} venue map.` : `${place}, disiapkan untuk ${n} booth pada ${range(e, lang)}. Dibangun dalam 3D dari venue map Vol. ${e.vol}.`;
 };
 
-function Places({ events, lang, vol, onPick }: { events: EvolveEvent[]; lang: Lang; vol: VenueVol; onPick: (vol: VenueVol) => void }) {
+function Places({ events, lang, vol, onPick }: { events: EvolveEvent[]; lang: Lang; vol: number; onPick: (vol: number) => void }) {
   const en = lang === 'en';
   // Mall yang punya denah 3D, dibuka di denah terbarunya.
   const floors = mapped(events);
@@ -386,9 +395,9 @@ function Places({ events, lang, vol, onPick }: { events: EvolveEvent[]; lang: La
 }
 
 // `page` untuk halaman Venue (judulnya h1). Tanpa `only`, pengunjung bisa berpindah antar denah, mulai dari yang terbaru.
-export function VenueSection({ events, lang, only, page }: { events: EvolveEvent[]; lang: Lang; only?: VenueVol; page?: boolean }) {
+export function VenueSection({ events, lang, only, page }: { events: EvolveEvent[]; lang: Lang; only?: number; page?: boolean }) {
   const floors = mapped(events);
-  const [vol, setVol] = useState<VenueVol>(only ?? floors[0].vol);
+  const [vol, setVol] = useState(only ?? floors[0].vol);
   const { event, map } = floors.find((m) => m.vol === vol) ?? floors[0];
   const en = lang === 'en';
   return (
@@ -405,7 +414,9 @@ export function VenueSection({ events, lang, only, page }: { events: EvolveEvent
       {page && <h2 className="sr">{en ? `Vol. ${vol} floor plan` : `Denah Vol. ${vol}`}</h2>}
       <Venue key={vol} lang={lang} event={event} map={map} />
       <div className="wrap venue-foot" tabIndex={-1}>
-        <p>{en ? 'Booth positions follow the published map. The gate design, heights, shops, and visitors are illustrative.' : 'Posisi booth mengikuti venue map. Desain gate, tinggi bangunan, toko, dan pengunjung hanya ilustrasi.'}</p>
+        <p>{map.gate.guess
+          ? en ? 'Booth positions follow the published map. The gate and where it stands, heights, and visitors are illustrative.' : 'Posisi booth mengikuti venue map. Gate dan letaknya, tinggi bangunan, dan pengunjung hanya ilustrasi.'
+          : en ? 'Booth positions follow the published map. The gate design, heights, shops, and visitors are illustrative.' : 'Posisi booth mengikuti venue map. Desain gate, tinggi bangunan, toko, dan pengunjung hanya ilustrasi.'}</p>
       </div>
     </section>
   );
