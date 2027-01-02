@@ -31,6 +31,9 @@ export type EvolveEvent = {
   end: string;
   venue: string;
   city: string;
+  hours?: Text;
+  /** Kapasitas dari proposal. */
+  booths?: number;
   summary: Text;
   body: Text[];
   facts: [Text, Text][];
@@ -49,9 +52,6 @@ const videotron: Photo = { src: '/img/vol2-videotron.webp', w: 464, h: 832, alt:
 
 /** Urutannya mengikuti kotak bento di beranda. */
 export const gallery = [atrium, gate1, booth, sponsor, videotron];
-
-const capacity: Text = { en: 'Capacity', id: 'Kapasitas' };
-const booths = (n: number): Text => ({ en: `${n} booths`, id: `${n} booth` });
 
 // Terbaru di atas. Angka booth adalah kapasitas dari proposal, bukan jumlah tenant yang hadir.
 export const events: EvolveEvent[] = [
@@ -72,7 +72,8 @@ export const events: EvolveEvent[] = [
       { en: 'We open the new year back at Living World Alam Sutera, this time in the East Atrium.', id: 'Kami buka tahun baru dengan balik ke Living World Alam Sutera, kali ini di East Atrium.' },
       { en: 'The venue map has 30 booths: two rows in the centre, one group around the lift, and one beside each escalator. Tenant names will follow.', id: 'Di venue map ada 30 booth: dua baris di tengah, satu kelompok mengelilingi lift, dan satu di dekat tiap eskalator. Nama tenant menyusul.' },
     ],
-    facts: [[capacity, booths(30)]],
+    booths: 30,
+    facts: [],
     cover: { src: '/img/venue-map-vol5.webp', w: 1279, h: 1600, alt: { en: 'Vol. 5 venue map: 30 booths in the East Atrium of Living World Alam Sutera, 15 to 17 January', id: 'Venue map Vol. 5: 30 booth di East Atrium Living World Alam Sutera, 15 sampai 17 Januari' }, caption: { en: 'Evolve Collectiverse Vol. 5 venue map', id: 'Venue map Evolve Collectiverse Vol. 5' } },
     photos: [],
   },
@@ -93,9 +94,9 @@ export const events: EvolveEvent[] = [
       { en: 'Our longest and largest edition so far. Four days in the Circle Atrium, a floor plan of 46 booths, and free entry.', id: 'Edisi terpanjang dan terbesar kami sejauh ini. Empat hari di Circle Atrium, denah berisi 46 booth, dan masuk gratis.' },
       { en: 'Visitors joined a stamp rally and learned to play Dark Era TCG with Si Juki, while tenants competed for the best booth. Orang Tua Group supported the event through Crystalline and Vita Jelly.', id: 'Pengunjung ikut stamp rally dan belajar main Dark Era TCG bareng Si Juki, sementara tenant adu dekorasi booth. Orang Tua Group mendukung lewat Crystalline dan Vita Jelly.' },
     ],
+    hours: { en: '10:00 to 22:00', id: '10.00 sampai 22.00' },
+    booths: 46,
     facts: [
-      [{ en: 'Hours', id: 'Jam buka' }, { en: '10:00 to 22:00', id: '10.00 sampai 22.00' }],
-      [capacity, booths(46)],
       [{ en: 'Collaboration', id: 'Kolaborasi' }, { en: 'Si Juki', id: 'Si Juki' }],
       [{ en: 'Supported by', id: 'Dukungan' }, { en: 'Orang Tua Group', id: 'Orang Tua Group' }],
     ],
@@ -119,8 +120,8 @@ export const events: EvolveEvent[] = [
       { en: 'The dates ran through 31 October, so Halloween set the theme.', id: 'Jadwalnya melewati 31 Oktober, jadi temanya Halloween.' },
       { en: 'The main event was a live Pokémon card auction on the floor, with games run by the tenants. Capacity went up from 29 to 42 booths.', id: 'Acara utamanya live auction kartu Pokémon langsung di venue, ditemani games dari para tenant. Kapasitasnya naik dari 29 jadi 42 booth.' },
     ],
+    booths: 42,
     facts: [
-      [capacity, booths(42)],
       [{ en: 'Main event', id: 'Acara utama' }, { en: 'Live card auction', id: 'Live auction kartu' }],
     ],
     cover: { src: '/img/poster-vol3.webp', w: 530, h: 665, alt: { en: "Collector's Auction poster: a cat dressed as a witch holding a bid paddle", id: "Poster Collector's Auction Vol. 3 dengan kucing penyihir memegang papan lelang" }, caption: { en: "Collector's Auction poster, Vol. 3", id: "Poster Collector's Auction, Vol. 3" } },
@@ -143,8 +144,8 @@ export const events: EvolveEvent[] = [
       { en: 'We went back to Living World Alam Sutera, this time in the West Atrium, with Hobby Headquarter Indonesia as sponsor.', id: 'Kami balik ke Living World Alam Sutera, kali ini di West Atrium, dengan Hobby Headquarter Indonesia sebagai sponsor.' },
       { en: 'Aul, Samuel Christ, hyperpotatoes, and Kevin Anggara came and walked the booths. The photos show how busy it got.', id: 'Aul, Samuel Christ, hyperpotatoes, dan Kevin Anggara datang dan keliling booth. Ramainya bisa dilihat di foto.' },
     ],
+    booths: 29,
     facts: [
-      [capacity, booths(29)],
       [{ en: 'Sponsor', id: 'Sponsor' }, { en: 'Hobby Headquarter Indonesia', id: 'Hobby Headquarter Indonesia' }],
     ],
     cover: { src: '/img/poster-vol2.webp', w: 900, h: 1272, alt: { en: 'Vol. 2 poster listing the bazaar tenants', id: 'Poster Vol. 2 berisi daftar tenant bazaar' }, caption: { en: 'Evolve Collectiverse Vol. 2 poster', id: 'Poster Evolve Collectiverse Vol. 2' } },

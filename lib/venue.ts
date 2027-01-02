@@ -1,3 +1,6 @@
+import { events } from './events';
+import type { Text } from './i18n';
+
 // Dijiplak dari Venue Map Vol. 4 di "PPT Event.pdf". Koordinat dalam piksel denah itu, putaran dalam derajat.
 export type Booth = { id: string; tenant: string; x: number; y: number; r: number; row?: 1 | -1; face?: [number, number] };
 
@@ -59,8 +62,9 @@ const shops: { name: string; at: [number, number]; r: number; shape: [number, nu
 ];
 
 type P = [number, number];
+export type VenueVol = 4 | 5;
 export type VenueMap = {
-  vol: number;
+  vol: VenueVol;
   /** Piksel denah per satuan 3D. */
   s: number;
   center: { x: number; y: number };
@@ -82,6 +86,8 @@ export type VenueMap = {
   row: string[];
   /** Jalur kamera tur: [posisi scroll 0..1, jarak (x jarak penuh), kemiringan, arah, titik pandang x, y, z] */
   path: number[][];
+  /** Gambar dari denah 3D ini untuk beranda, dan isi venue yang disebut di sana. */
+  peek?: { src: string; w: number; h: number; sights: Text };
 };
 
 const vol4: VenueMap = {
@@ -112,6 +118,7 @@ const curve = (a: P, c: P, b: P): P[] => Array.from({ length: 24 }, (_, i): P =>
 
 const vol5: VenueMap = {
   vol: 5, s: 31, center: { x: 640, y: 848 }, fit: 13.6, view: '180 550 920 612',
+  peek: { src: '/img/venue-vol5-atrium.webp', w: 1600, h: 1071, sights: { en: 'the gate, the escalators', id: 'gate, eskalator' } },
   floor: [...curve([275, 697], [620, 610], [1015, 716]), ...curve([1015, 716], [978, 848], [1015, 978]), ...curve([1015, 978], [620, 1090], [275, 997]), [275, 997]],
   booths: [
     ...line('J1 J2 J3', [326, 733], [49.7, 0], [0, 1]),
@@ -170,5 +177,10 @@ export function boothTones({ booths, s }: VenueMap) {
   return out;
 }
 
-export const venues = { 4: vol4, 5: vol5 };
-export type VenueVol = keyof typeof venues;
+export const venues: Record<VenueVol, VenueMap> = { 4: vol4, 5: vol5 };
+
+/** Edisi yang punya denah 3D, terbaru di atas. */
+export const mapped = events.flatMap((event) => {
+  const map = (venues as Record<number, VenueMap | undefined>)[event.vol];
+  return map ? [{ vol: map.vol, event, map }] : [];
+});

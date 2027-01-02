@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { hallOf, mallOf, placeOf, range } from '@/lib/editions';
 import { events, statusLabel } from '@/lib/events';
 import { href, type Lang } from '@/lib/i18n';
-import { boothTones, shopTones, venues, type VenueMap, type VenueVol } from '@/lib/venue';
+import { boothTones, mapped, shopTones, venues, type VenueMap, type VenueVol } from '@/lib/venue';
 import type { SceneApi } from './venue-scene';
 
 const words = {
@@ -16,16 +17,15 @@ const words = {
 const FREE = 0.875;
 const rowNames = venues[4].row.map((id) => venues[4].booths.find((b) => b.id === id)!.tenant).join(', ');
 const last = { en: ['Your table could be here', 'Turn the plan, walk around it yourself, or search the list.'], id: ['Mejamu bisa ada di sini', 'Putar denahnya, keliling langsung, atau cari di daftar.'] };
-const stops = {
+// Pemberhentian pertama disusun dari lib/events.ts, sisanya khusus untuk denah masing-masing.
+const stops: Record<VenueVol, Record<Lang, string[][]>> = {
   4: {
     en: [
-      ['Circle Atrium, from above', 'Summarecon Mall Serpong, 17 to 20 December 2026. Evolve Collectiverse Vol. 4, set for 46 booths.'],
       ['Through the gate', 'Entry was free, with doors open from 10:00 to 22:00.'],
       ['Along booths J1 to J7', `${rowNames}.`],
       last.en,
     ],
     id: [
-      ['Circle Atrium dari atas', 'Summarecon Mall Serpong, 17 sampai 20 Desember 2026. Evolve Collectiverse Vol. 4, disiapkan untuk 46 booth.'],
       ['Lewat gate', 'Masuk gratis, buka dari jam 10.00 sampai 22.00.'],
       ['Menyusuri booth J1 sampai J7', `${rowNames}.`],
       last.id,
@@ -33,18 +33,22 @@ const stops = {
   },
   5: {
     en: [
-      ['East Atrium, from above', 'Living World Alam Sutera, 15 to 17 January 2027. Evolve Collectiverse Vol. 5, planned for 30 booths.'],
       ['Through the gate', 'It opens straight onto the centre rows.'],
       ['Along the centre rows', 'M1 to M4 and J4 to J13 stand back to back: 14 tables in the middle of the atrium.'],
       last.en,
     ],
     id: [
-      ['East Atrium dari atas', 'Living World Alam Sutera, 15 sampai 17 Januari 2027. Evolve Collectiverse Vol. 5, disiapkan untuk 30 booth.'],
       ['Lewat gate', 'Dari sini langsung ketemu barisan tengah.'],
       ['Menyusuri barisan tengah', 'M1 sampai M4 dan J4 sampai J13 berdiri saling membelakangi: 14 meja di tengah atrium.'],
       last.id,
     ],
   },
+};
+
+const eventOf = (vol: VenueVol) => events.find((e) => e.vol === vol)!;
+const above = (vol: VenueVol, lang: Lang) => {
+  const e = eventOf(vol), where = `${mallOf(e)}, ${range(e, lang)}. Evolve Collectiverse Vol. ${vol}`;
+  return lang === 'en' ? [`${hallOf(e)}, from above`, `${where}, ${e.status === 'completed' ? 'set' : 'planned'} for ${e.booths} booths.`] : [`${hallOf(e)} dari atas`, `${where}, disiapkan untuk ${e.booths} booth.`];
 };
 
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
@@ -102,6 +106,7 @@ export function Venue({ lang, vol }: { lang: Lang; vol: VenueVol }) {
   const map = venues[vol];
   const { booths } = map;
   const t = words[lang];
+  const cards = [above(vol, lang), ...stops[vol][lang]];
   const box = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLParagraphElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -324,8 +329,8 @@ export function Venue({ lang, vol }: { lang: Lang; vol: VenueVol }) {
       {tour && !walk && (
         <div className="tour-card" key={step}>
           <p className="mono">{step + 1} / 4</p>
-          <h3>{stops[vol][lang][step][0]}</h3>
-          <p>{stops[vol][lang][step][1]}</p>
+          <h3>{cards[step][0]}</h3>
+          <p>{cards[step][1]}</p>
           {step === 3 && <Link className="btn btn-main" href={href(lang, '/partner?as=tenant')}>{lang === 'en' ? 'Get a booth' : 'Buka booth'}</Link>}
         </div>
       )}
@@ -340,21 +345,16 @@ export function Venue({ lang, vol }: { lang: Lang; vol: VenueVol }) {
   );
 }
 
-const heads = {
-  4: {
-    en: 'The Circle Atrium at Summarecon Mall Serpong, set for 46 booths. Rebuilt in 3D from the venue map we published for the event.',
-    id: 'Circle Atrium Summarecon Mall Serpong dengan 46 booth. Dibangun ulang dalam 3D dari venue map yang kami sebar untuk event itu.',
-  },
-  5: {
-    en: 'The East Atrium at Living World Alam Sutera, planned for 30 booths on 15 to 17 January 2027. Built in 3D from the Vol. 5 venue map.',
-    id: 'East Atrium Living World Alam Sutera, disiapkan untuk 30 booth pada 15 sampai 17 Januari 2027. Dibangun dalam 3D dari venue map Vol. 5.',
-  },
+const head = (vol: VenueVol, lang: Lang) => {
+  const e = eventOf(vol), place = placeOf(e, lang);
+  if (e.status === 'completed') return lang === 'en' ? `The ${place}, set for ${e.booths} booths. Rebuilt in 3D from the venue map we published for the event.` : `${place} dengan ${e.booths} booth. Dibangun ulang dalam 3D dari venue map yang kami sebar untuk event itu.`;
+  return lang === 'en' ? `The ${place}, planned for ${e.booths} booths on ${range(e, lang)}. Built in 3D from the Vol. ${vol} venue map.` : `${place}, disiapkan untuk ${e.booths} booth pada ${range(e, lang)}. Dibangun dalam 3D dari venue map Vol. ${vol}.`;
 };
 
-// Lokasi yang pernah atau akan dipakai. Edisi dan tanggalnya diambil dari lib/events.ts.
-const places = (['Living World Alam Sutera', 'Summarecon Mall Serpong'] as const).map((name, i) => {
-  const here = events.filter((e) => e.venue.endsWith(name));
-  return { name, vol: ([5, 4] as const)[i], latest: here[0], vols: here.map((e) => e.vol).reverse() };
+// Mall yang punya denah 3D, dibuka di denah terbarunya. Edisi dan tanggalnya diambil dari lib/events.ts.
+const places = [...new Set(mapped.map((m) => mallOf(m.event)))].map((name) => {
+  const here = events.filter((e) => mallOf(e) === name);
+  return { name, vol: mapped.find((m) => mallOf(m.event) === name)!.vol, latest: here[0], vols: here.map((e) => e.vol).reverse() };
 });
 
 function Places({ lang, vol, onPick }: { lang: Lang; vol: VenueVol; onPick: (vol: VenueVol) => void }) {
@@ -385,9 +385,9 @@ function Places({ lang, vol, onPick }: { lang: Lang; vol: VenueVol; onPick: (vol
   );
 }
 
-// `page` untuk halaman Venue (judulnya h1). Tanpa `only`, pengunjung bisa berpindah antara denah Vol. 5 dan Vol. 4.
+// `page` untuk halaman Venue (judulnya h1). Tanpa `only`, pengunjung bisa berpindah antar denah, mulai dari yang terbaru.
 export function VenueSection({ lang, only, page }: { lang: Lang; only?: VenueVol; page?: boolean }) {
-  const [vol, setVol] = useState<VenueVol>(only ?? 5);
+  const [vol, setVol] = useState<VenueVol>(only ?? mapped[0].vol);
   const en = lang === 'en';
   return (
     <section className={page ? 'venue-band venue-page' : 'venue-band'} id="floor-plan">
@@ -395,7 +395,7 @@ export function VenueSection({ lang, only, page }: { lang: Lang; only?: VenueVol
         <div className={page ? 'page-head' : 'split-head'}>
           {page ? <h1>{en ? 'Walk the floor' : 'Keliling venue'}</h1> : <h2>{en ? `Walk the Vol.\u00a0${vol} floor` : `Keliling lantai Vol.\u00a0${vol}`}</h2>}
           <div>
-            <p>{heads[vol][lang]}</p>
+            <p>{head(vol, lang)}</p>
           </div>
         </div>
         {!only && <Places lang={lang} vol={vol} onPick={setVol} />}

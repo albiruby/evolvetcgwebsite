@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { events } from '@/lib/events';
+import type { VenueVol } from '@/lib/venue';
 
 // Bentuk lengkung mengikuti gate asli di Vol. 1 dan 2, warnanya mengikuti poster salju Vol. 4.
 const HALF = 2.2, TOP = 4, OPEN = 1.35, HEAD = 2.65, DEPTH = 0.7, PX = 349;
@@ -13,18 +15,19 @@ function outline() {
   return s;
 }
 
-const prints = {
-  4: { sky: ['#2f86d6', '#6cc3f2', '#d5f3fb'], venue: ['Summarecon', 'Mall', 'Serpong'], booths: 46 },
-  5: { sky: ['#123f9c', '#2f7fe0', '#8fd0fb'], venue: ['Living', 'World', 'Alam Sutera'], booths: 30 },
+const prints: Record<VenueVol, { sky: [string, string, string]; venue: string[] }> = {
+  4: { sky: ['#2f86d6', '#6cc3f2', '#d5f3fb'], venue: ['Summarecon', 'Mall', 'Serpong'] },
+  5: { sky: ['#123f9c', '#2f7fe0', '#8fd0fb'], venue: ['Living', 'World', 'Alam Sutera'] },
 };
 
-function print(family: string, vol: 4 | 5, done: () => void) {
+function print(family: string, vol: VenueVol, done: () => void) {
   const c = document.createElement('canvas');
   c.width = HALF * 2 * PX;
   c.height = TOP * PX;
   const g = c.getContext('2d')!;
   const X = (x: number) => (x + HALF) * PX, Y = (y: number) => (TOP - y) * PX;
   const look = prints[vol];
+  const { booths } = events.find((e) => e.vol === vol)!;
   const sky = g.createLinearGradient(0, 0, 0, c.height);
   sky.addColorStop(0, look.sky[0]);
   sky.addColorStop(0.45, look.sky[1]);
@@ -127,7 +130,7 @@ function print(family: string, vol: 4 | 5, done: () => void) {
   plate(LEG, 1.62, 0.64, 0.54);
   look.venue.forEach((t, i) => word(t, LEG, 1.77 - i * 0.15, 29));
   word(`VOL. ${vol}`, -LEG, 1.12, 48);
-  word(`${look.booths} BOOTHS`, LEG, 1.12, 31);
+  word(`${booths} BOOTHS`, LEG, 1.12, 31);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -165,8 +168,7 @@ export function pack(group: THREE.Object3D) {
   }
 }
 
-export function buildGate(family: string, edition: number, done: () => void) {
-  const vol = edition === 5 ? 5 : 4;
+export function buildGate(family: string, vol: VenueVol, done: () => void) {
   const gate = new THREE.Group();
   const shape = outline();
   const mesh = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, shadow = true) => {

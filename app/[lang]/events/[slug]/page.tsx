@@ -9,6 +9,7 @@ import { Poster } from '@/components/viewer';
 import { events, statusLabel } from '@/lib/events';
 import { asLang, href, meta } from '@/lib/i18n';
 import { siteUrl } from '@/lib/site';
+import { mapped } from '@/lib/venue';
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
 
@@ -31,6 +32,7 @@ export default async function EventDetail({ params }: Props) {
   if (!event) notFound();
   const older = events[i + 1];
   const newer = events[i - 1];
+  const map = mapped.find((m) => m.vol === event.vol);
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'Event',
@@ -54,12 +56,14 @@ export default async function EventDetail({ params }: Props) {
             <div><dt>{en ? 'Edition' : 'Edisi'}</dt><dd>Evolve Collectiverse Vol.&nbsp;{event.vol}</dd></div>
             <div><dt>{en ? 'Date' : 'Tanggal'}</dt><dd>{event.days[lang]} {event.month[lang]}</dd></div>
             <div><dt>{en ? 'Venue' : 'Lokasi'}</dt><dd>{event.venue}</dd></div>
+            {event.hours && <div><dt>{en ? 'Hours' : 'Jam buka'}</dt><dd>{event.hours[lang]}</dd></div>}
+            {event.booths && <div><dt>{en ? 'Capacity' : 'Kapasitas'}</dt><dd>{event.booths} {en ? 'booths' : 'booth'}</dd></div>}
             {event.facts.map(([k, v]) => <div key={k.en}><dt>{k[lang]}</dt><dd>{v[lang]}</dd></div>)}
           </dl>
         </div>
         <div className="detail-pic"><Poster photo={event.cover} name={`poster-${slug}`} lang={lang} sizes="(min-width: 60rem) 34rem, 100vw" /></div>
       </article>
-      {(event.vol === 4 || event.vol === 5) && <VenueSection lang={lang} only={event.vol} />}
+      {map && <VenueSection lang={lang} only={map.vol} />}
       {event.photos.length > 0 && (
         <section className="block wrap">
           <div className="split-head"><h2>{en ? 'Photos' : 'Foto'}</h2></div>

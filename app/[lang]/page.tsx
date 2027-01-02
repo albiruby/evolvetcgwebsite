@@ -5,18 +5,23 @@ import { HeroPhoto } from '@/components/hero-photo';
 import { HeroTitle } from '@/components/hero-title';
 import { Page } from '@/components/page';
 import { Partners } from '@/components/partners';
+import { capital, count, done, doneMalls, firstSized, growing, largest, monthOf, openDays, perMall, placeOf, spanMonths } from '@/lib/editions';
 import { events, gallery, statusLabel } from '@/lib/events';
 import { getLang, href, meta, type LangProps } from '@/lib/i18n';
+import { mapped } from '@/lib/venue';
 
 export async function generateMetadata({ params }: LangProps) {
   const lang = await getLang(params);
-  return meta(lang, '/', undefined, lang === 'en' ? 'Evolve is an event organizer from Tangerang. We run Evolve Collectiverse, a trading card and hobby bazaar held in two malls, four times so far.' : 'Evolve adalah event organizer dari Tangerang. Kami penyelenggara Evolve Collectiverse, bazaar kartu dan hobi yang sudah empat kali digelar di dua mall.');
+  return meta(lang, '/', undefined, lang === 'en' ? `Evolve is an event organizer from Tangerang. We run Evolve Collectiverse, a trading card and hobby bazaar held in ${count(doneMalls.length, lang)} malls, ${count(done.length, lang)} times so far.` : `Evolve adalah event organizer dari Tangerang. Kami penyelenggara Evolve Collectiverse, bazaar kartu dan hobi yang sudah ${count(done.length, lang)} kali digelar di ${count(doneMalls.length, lang)} mall.`);
 }
 
 export default async function Home({ params }: LangProps) {
   const lang = await getLang(params);
   const en = lang === 'en';
   const latest = events[0];
+  const n = (x: number) => count(x, lang);
+  const floor = mapped.find((m) => m.map.peek)!;
+  const peek = floor.map.peek!;
   const paths = [
     { id: 'visit', title: en ? 'I want to visit' : 'Mau datang', text: en ? 'See what each edition had on the floor. New dates go up on Instagram first.' : 'Lihat isi tiap edisi. Jadwal baru muncul duluan di Instagram.', cta: en ? 'Explore events' : 'Lihat semua event', to: '/events' },
     { id: 'sell', title: en ? 'I want to sell' : 'Mau jualan', text: en ? 'Cards, diecast, blind boxes, or figures. One table in the middle of the mall.' : 'Kartu, diecast, blind box, atau figure. Satu meja di tengah mall.', cta: en ? 'Get a booth' : 'Buka booth', to: '/partner?as=tenant' },
@@ -29,7 +34,7 @@ export default async function Home({ params }: LangProps) {
         <div className="hero-in">
           <HeroTitle lines={en ? ['We fill', 'the atrium'] : ['Kami bikin', 'atrium ramai']} />
           <div className="hero-low">
-            <p>{en ? 'Evolve is an event organizer from Tangerang. Since July 2026 we have run four editions of Evolve Collectiverse in two malls.' : 'Evolve adalah event organizer dari Tangerang. Sejak Juli 2026, kami sudah menggelar empat edisi Evolve Collectiverse di dua mall.'}</p>
+            <p>{en ? `Evolve is an event organizer from Tangerang. Since ${monthOf(done[0].start, lang)} we have run ${n(done.length)} editions of Evolve Collectiverse in ${n(doneMalls.length)} malls.` : `Evolve adalah event organizer dari Tangerang. Sejak ${monthOf(done[0].start, lang)}, kami sudah menggelar ${n(done.length)} edisi Evolve Collectiverse di ${n(doneMalls.length)} mall.`}</p>
             <p className="acts">
               <Link className="btn btn-main" href={href(lang, '/partner?as=brand')}>{en ? 'Partner with us' : 'Kerja sama dengan kami'}</Link>
               <Link className="btn btn-ghost" href={href(lang, '/events')}>{en ? 'Explore events' : 'Lihat event'}</Link>
@@ -69,11 +74,14 @@ export default async function Home({ params }: LangProps) {
       <section className="venue-band">
         <div className="wrap floor-peek">
           <Link href={href(lang, '/venue')} tabIndex={-1} aria-hidden="true">
-            <Image src="/img/venue-vol5-atrium.webp" width={1600} height={1071} sizes="(min-width: 60rem) 62vw, 100vw" alt="" />
+            <Image src={peek.src} width={peek.w} height={peek.h} sizes="(min-width: 60rem) 62vw, 100vw" alt="" />
           </Link>
           <div>
-            <h2>{en ? 'Walk the Vol.\u00a05 floor' : 'Keliling lantai Vol.\u00a05'}</h2>
-            <p>{en ? 'The East Atrium at Living World Alam Sutera in 3D: the gate, the escalators, and all 30 booths. Walk in before the doors open.' : 'East Atrium Living World Alam Sutera dalam 3D: gate, eskalator, dan ke-30 booth-nya. Bisa dijelajahi sebelum acaranya buka.'}</p>
+            <h2>{en ? `Walk the Vol.\u00a0${floor.vol} floor` : `Keliling lantai Vol.\u00a0${floor.vol}`}</h2>
+            <p>
+              {en ? `The ${placeOf(floor.event, lang)} in 3D: ${peek.sights.en}, and all ${floor.event.booths} booths.` : `${placeOf(floor.event, lang)} dalam 3D: ${peek.sights.id}, dan ke-${floor.event.booths} booth-nya.`}{' '}
+              {floor.event.status === 'completed' ? (en ? 'Walk in any time.' : 'Bisa dijelajahi kapan saja.') : en ? 'Walk in before the doors open.' : 'Bisa dijelajahi sebelum acaranya buka.'}
+            </p>
             <Link className="btn" href={href(lang, '/venue')}>{en ? 'Walk the floor' : 'Keliling venue'}</Link>
           </div>
         </div>
@@ -81,13 +89,13 @@ export default async function Home({ params }: LangProps) {
 
       <section className="scale">
         <div className="wrap">
-          <h2>{en ? 'Four editions in five months, and the floor kept growing' : 'Empat edisi dalam lima bulan, dan lantainya makin penuh'}</h2>
-          {/* Dihitung dari tanggal, lokasi, dan kapasitas di lib/events.ts */}
+          <h2>{en ? `${capital(n(done.length))} editions in ${n(spanMonths)} months${growing ? ', and the floor kept growing' : ''}` : `${capital(n(done.length))} edisi dalam ${n(spanMonths)} bulan${growing ? ', dan lantainya makin penuh' : ''}`}</h2>
+          {/* Dihitung di lib/editions.ts dari tanggal, lokasi, dan kapasitas di lib/events.ts */}
           <dl>
-            <div><dt>{en ? 'editions completed' : 'edisi selesai digelar'}</dt><dd>4</dd></div>
-            <div><dt>{en ? 'days open to the public' : 'hari buka untuk umum'}</dt><dd>13</dd></div>
-            <div><dt>{en ? 'malls, two editions each' : 'mall, masing-masing dua edisi'}</dt><dd>2</dd></div>
-            <div><dt>{en ? 'booths planned at Vol. 4, up from 29 at Vol. 2' : 'booth di denah Vol. 4, naik dari 29 di Vol. 2'}</dt><dd>46</dd></div>
+            <div><dt>{en ? 'editions completed' : 'edisi selesai digelar'}</dt><dd>{done.length}</dd></div>
+            <div><dt>{en ? 'days open to the public' : 'hari buka untuk umum'}</dt><dd>{openDays}</dd></div>
+            <div><dt>{en ? 'malls' : 'mall'}{perMall && (en ? `, ${n(perMall)} editions each` : `, masing-masing ${n(perMall)} edisi`)}</dt><dd>{doneMalls.length}</dd></div>
+            <div><dt>{en ? `booths planned at Vol. ${largest.vol}, up from ${firstSized.booths} at Vol. ${firstSized.vol}` : `booth di denah Vol. ${largest.vol}, naik dari ${firstSized.booths} di Vol. ${firstSized.vol}`}</dt><dd>{largest.booths}</dd></div>
           </dl>
           <h3>{en ? 'Brands and venues we have worked with' : 'Brand dan venue yang pernah bareng kami'}</h3>
           <Partners lang={lang} />

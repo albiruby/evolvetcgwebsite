@@ -1,21 +1,25 @@
 import Link from 'next/link';
 import { Page } from '@/components/page';
 import { VenueSection } from '@/components/venue';
+import { join, next, placeOf } from '@/lib/editions';
 import { getLang, href, meta, type LangProps } from '@/lib/i18n';
+import { mapped } from '@/lib/venue';
 
 export async function generateMetadata({ params }: LangProps) {
   const lang = await getLang(params);
-  return meta(lang, '/venue', 'Venue', lang === 'en' ? 'Walk the Evolve Collectiverse floor in 3D: the East Atrium at Living World Alam Sutera for Vol. 5 and the Circle Atrium at Summarecon Mall Serpong for Vol. 4.' : 'Keliling lantai Evolve Collectiverse dalam 3D: East Atrium Living World Alam Sutera untuk Vol. 5 dan Circle Atrium Summarecon Mall Serpong untuk Vol. 4.');
+  const floors = join(mapped.map(({ vol, event }) => (lang === 'en' ? `the ${placeOf(event, lang)} for Vol. ${vol}` : `${placeOf(event, lang)} untuk Vol. ${vol}`)), lang);
+  return meta(lang, '/venue', 'Venue', lang === 'en' ? `Walk the Evolve Collectiverse floor in 3D: ${floors}.` : `Keliling lantai Evolve Collectiverse dalam 3D: ${floors}.`);
 }
 
 export default async function VenuePage({ params }: LangProps) {
   const lang = await getLang(params);
   const en = lang === 'en';
+  const at = next ? `Vol.\u00a0${next.vol}` : en ? 'the next one' : 'event berikutnya';
   return (
     <Page>
       <VenueSection lang={lang} page />
       <div className="closer"><div className="wrap">
-        <h2>{en ? 'Want a table at Vol.\u00a05?' : 'Mau buka meja di Vol.\u00a05?'}</h2>
+        <h2>{en ? `Want a table at ${at}?` : `Mau buka meja di ${at}?`}</h2>
         <Link className="btn btn-main" href={href(lang, '/partner?as=tenant')}>{en ? 'Get a booth' : 'Buka booth'}</Link>
       </div></div>
     </Page>
