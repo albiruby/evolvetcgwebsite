@@ -2,11 +2,10 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { record } from '@/lib/editions';
-import type { Lang } from '@/lib/i18n';
+import type { Lang, Text } from '@/lib/i18n';
 import { wa } from '@/lib/site';
 
-const roles = {
+const rolesWith = (record: Text) => ({
   en: [
     { id: 'tenant', label: 'Tenant', text: 'A table in a mall atrium, in front of people who came for cards and collectibles.', who: 'Shop name', what: 'What you sell', ask: "I'd like a booth at your next event", detail: 'We sell' },
     { id: 'sponsor', label: 'Sponsor', text: 'Your logo on the gate, banners, and our promo content. Our Instagram went from 300 to 886 followers by the second event.', who: 'Brand name', what: 'Product you want to show', ask: "I'd like to see the sponsorship proposal", detail: 'Our product' },
@@ -17,7 +16,7 @@ const roles = {
     { id: 'sponsor', label: 'Sponsor', text: 'Logo tampil di gate, banner, dan konten promosi kami. Sampai event kedua, follower Instagram kami naik dari 300 ke 886.', who: 'Nama brand', what: 'Produk yang mau dikenalkan', ask: 'mau minta proposal sponsor', detail: 'Produk kami' },
     { id: 'brand', label: 'Mall atau brand', text: `Tempat atau idenya dari kamu, konsep sampai bongkarnya dari kami. Sudah kami jalankan ${record.id}.`, who: 'Nama mall, brand, atau komunitas', what: 'Acara yang dibayangkan', ask: 'mau ajak kerja sama bikin event', detail: 'Rencananya' },
   ],
-};
+});
 
 const words = {
   en: { as: 'I am a', yours: 'Your message', send: 'Send on WhatsApp', hint: 'WhatsApp opens first. Nothing is sent until you press send there.' },
@@ -27,7 +26,8 @@ const words = {
 const clean = (s: string) => s.trim().replace(/[.\s]+$/, '');
 
 // Pesan WhatsApp disusun sambil diketik, jadi pengirim tahu persis apa yang terkirim.
-export function Builder({ lang }: { lang: Lang }) {
+export function Builder({ lang, record }: { lang: Lang; record: Text }) {
+  const roles = rolesWith(record);
   const asked = useSearchParams().get('as');
   const [id, setId] = useState('tenant');
   const [who, setWho] = useState('');

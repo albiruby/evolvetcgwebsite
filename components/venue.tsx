@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { hallOf, mallOf, placeOf, range } from '@/lib/editions';
-import { events, statusLabel } from '@/lib/events';
+import { statusLabel, type EvolveEvent } from '@/lib/events';
 import { href, type Lang } from '@/lib/i18n';
 import { boothTones, mapped, shopTones, venues, type VenueMap, type VenueVol } from '@/lib/venue';
 import type { SceneApi } from './venue-scene';
@@ -17,7 +17,7 @@ const words = {
 const FREE = 0.875;
 const rowNames = venues[4].row.map((id) => venues[4].booths.find((b) => b.id === id)!.tenant).join(', ');
 const last = { en: ['Your table could be here', 'Turn the plan, walk around it yourself, or search the list.'], id: ['Mejamu bisa ada di sini', 'Putar denahnya, keliling langsung, atau cari di daftar.'] };
-// Pemberhentian pertama disusun dari lib/events.ts, sisanya khusus untuk denah masing-masing.
+// Pemberhentian pertama disusun dari data event, sisanya khusus untuk denah masing-masing.
 const stops: Record<VenueVol, Record<Lang, string[][]>> = {
   4: {
     en: [
@@ -45,10 +45,10 @@ const stops: Record<VenueVol, Record<Lang, string[][]>> = {
   },
 };
 
-const eventOf = (vol: VenueVol) => events.find((e) => e.vol === vol)!;
-const above = (vol: VenueVol, lang: Lang) => {
-  const e = eventOf(vol), where = `${mallOf(e)}, ${range(e, lang)}. Evolve Collectiverse Vol. ${vol}`;
-  return lang === 'en' ? [`${hallOf(e)}, from above`, `${where}, ${e.status === 'completed' ? 'set' : 'planned'} for ${e.booths} booths.`] : [`${hallOf(e)} dari atas`, `${where}, disiapkan untuk ${e.booths} booth.`];
+const boothsOf = (e: EvolveEvent, map: VenueMap) => e.booths ?? map.booths.length;
+const above = (e: EvolveEvent, map: VenueMap, lang: Lang) => {
+  const where = `${mallOf(e)}, ${range(e, lang)}. Evolve Collectiverse Vol. ${e.vol}`, n = boothsOf(e, map);
+  return lang === 'en' ? [`${hallOf(e)}, from above`, `${where}, ${e.status === 'completed' ? 'set' : 'planned'} for ${n} booths.`] : [`${hallOf(e)} dari atas`, `${where}, disiapkan untuk ${n} booth.`];
 };
 
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
@@ -102,11 +102,11 @@ function Stick({ onMove }: { onMove: (x: number, y: number) => void }) {
   );
 }
 
-export function Venue({ lang, vol }: { lang: Lang; vol: VenueVol }) {
-  const map = venues[vol];
+export function Venue({ lang, event, map }: { lang: Lang; event: EvolveEvent; map: VenueMap }) {
+  const { vol } = map;
   const { booths } = map;
   const t = words[lang];
-  const cards = [above(vol, lang), ...stops[vol][lang]];
+  const cards = [above(event, map, lang), ...stops[vol][lang]];
   const box = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLParagraphElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -235,7 +235,7 @@ export function Venue({ lang, vol }: { lang: Lang; vol: VenueVol }) {
         const [{ mountVenue }] = await Promise.all([import('./venue-scene'), document.fonts.ready]);
         await new Promise((next) => setTimeout(next)); // beri giliran ke sentuhan dan scroll
         if (gone) return;
-        api.current = mountVenue(el, map, {
+        api.current = mountVenue(el, map, boothsOf(event, map), {
           onHover: (id, x, y) => {
             setOver(id);
             tip.current?.style.setProperty('translate', `${x}px ${y}px`);
@@ -345,20 +345,20 @@ export function Venue({ lang, vol }: { lang: Lang; vol: VenueVol }) {
   );
 }
 
-const head = (vol: VenueVol, lang: Lang) => {
-  const e = eventOf(vol), place = placeOf(e, lang);
-  if (e.status === 'completed') return lang === 'en' ? `The ${place}, set for ${e.booths} booths. Rebuilt in 3D from the venue map we published for the event.` : `${place} dengan ${e.booths} booth. Dibangun ulang dalam 3D dari venue map yang kami sebar untuk event itu.`;
-  return lang === 'en' ? `The ${place}, planned for ${e.booths} booths on ${range(e, lang)}. Built in 3D from the Vol. ${vol} venue map.` : `${place}, disiapkan untuk ${e.booths} booth pada ${range(e, lang)}. Dibangun dalam 3D dari venue map Vol. ${vol}.`;
+const head = (e: EvolveEvent, map: VenueMap, lang: Lang) => {
+  const place = placeOf(e, lang), n = boothsOf(e, map);
+  if (e.status === 'completed') return lang === 'en' ? `The ${place}, set for ${n} booths. Rebuilt in 3D from the venue map we published for the event.` : `${place} dengan ${n} booth. Dibangun ulang dalam 3D dari venue map yang kami sebar untuk event itu.`;
+  return lang === 'en' ? `The ${place}, planned for ${n} booths on ${range(e, lang)}. Built in 3D from the Vol. ${e.vol} venue map.` : `${place}, disiapkan untuk ${n} booth pada ${range(e, lang)}. Dibangun dalam 3D dari venue map Vol. ${e.vol}.`;
 };
 
-// Mall yang punya denah 3D, dibuka di denah terbarunya. Edisi dan tanggalnya diambil dari lib/events.ts.
-const places = [...new Set(mapped.map((m) => mallOf(m.event)))].map((name) => {
-  const here = events.filter((e) => mallOf(e) === name);
-  return { name, vol: mapped.find((m) => mallOf(m.event) === name)!.vol, latest: here[0], vols: here.map((e) => e.vol).reverse() };
-});
-
-function Places({ lang, vol, onPick }: { lang: Lang; vol: VenueVol; onPick: (vol: VenueVol) => void }) {
+function Places({ events, lang, vol, onPick }: { events: EvolveEvent[]; lang: Lang; vol: VenueVol; onPick: (vol: VenueVol) => void }) {
   const en = lang === 'en';
+  // Mall yang punya denah 3D, dibuka di denah terbarunya.
+  const floors = mapped(events);
+  const places = [...new Set(floors.map((m) => mallOf(m.event)))].map((name) => {
+    const here = events.filter((e) => mallOf(e) === name);
+    return { name, vol: floors.find((m) => mallOf(m.event) === name)!.vol, latest: here[0], vols: here.map((e) => e.vol).reverse() };
+  });
   return (
     <ol className="places" aria-label={en ? 'Venue locations' : 'Lokasi venue'}>
       {places.map((p, i) => (
@@ -386,8 +386,10 @@ function Places({ lang, vol, onPick }: { lang: Lang; vol: VenueVol; onPick: (vol
 }
 
 // `page` untuk halaman Venue (judulnya h1). Tanpa `only`, pengunjung bisa berpindah antar denah, mulai dari yang terbaru.
-export function VenueSection({ lang, only, page }: { lang: Lang; only?: VenueVol; page?: boolean }) {
-  const [vol, setVol] = useState<VenueVol>(only ?? mapped[0].vol);
+export function VenueSection({ events, lang, only, page }: { events: EvolveEvent[]; lang: Lang; only?: VenueVol; page?: boolean }) {
+  const floors = mapped(events);
+  const [vol, setVol] = useState<VenueVol>(only ?? floors[0].vol);
+  const { event, map } = floors.find((m) => m.vol === vol) ?? floors[0];
   const en = lang === 'en';
   return (
     <section className={page ? 'venue-band venue-page' : 'venue-band'} id="floor-plan">
@@ -395,13 +397,13 @@ export function VenueSection({ lang, only, page }: { lang: Lang; only?: VenueVol
         <div className={page ? 'page-head' : 'split-head'}>
           {page ? <h1>{en ? 'Walk the floor' : 'Keliling venue'}</h1> : <h2>{en ? `Walk the Vol.\u00a0${vol} floor` : `Keliling lantai Vol.\u00a0${vol}`}</h2>}
           <div>
-            <p>{head(vol, lang)}</p>
+            <p>{head(event, map, lang)}</p>
           </div>
         </div>
-        {!only && <Places lang={lang} vol={vol} onPick={setVol} />}
+        {!only && <Places events={events} lang={lang} vol={vol} onPick={setVol} />}
       </div>
       {page && <h2 className="sr">{en ? `Vol. ${vol} floor plan` : `Denah Vol. ${vol}`}</h2>}
-      <Venue key={vol} lang={lang} vol={vol} />
+      <Venue key={vol} lang={lang} event={event} map={map} />
       <div className="wrap venue-foot" tabIndex={-1}>
         <p>{en ? 'Booth positions follow the published map. The gate design, heights, shops, and visitors are illustrative.' : 'Posisi booth mengikuti venue map. Desain gate, tinggi bangunan, toko, dan pengunjung hanya ilustrasi.'}</p>
       </div>

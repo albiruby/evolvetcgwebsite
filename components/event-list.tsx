@@ -3,12 +3,12 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ViewTransition, startTransition, useEffect, useRef, useState, type PointerEvent } from 'react';
-import { categories, events, statusLabel, type Category } from '@/lib/events';
+import { categories, statusLabel, type Category, type EvolveEvent } from '@/lib/events';
 import { href, type Lang } from '@/lib/i18n';
 
 export const Tag = ({ id, lang }: { id: Category; lang: Lang }) => <span className={`pill cat-${id}`}>{categories.find((c) => c.id === id)!.label[lang]}</span>;
 
-export function EventList({ lang, heading: H = 'h3', detailed }: { lang: Lang; heading?: 'h2' | 'h3'; detailed?: boolean }) {
+export function EventList({ events, lang, heading: H = 'h3', detailed }: { events: EvolveEvent[]; lang: Lang; heading?: 'h2' | 'h3'; detailed?: boolean }) {
   const [filter, setFilter] = useState<Category | 'all'>('all');
   const peek = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState<string | null>(null);

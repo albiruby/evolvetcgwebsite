@@ -5,22 +5,26 @@ import { HeroPhoto } from '@/components/hero-photo';
 import { HeroTitle } from '@/components/hero-title';
 import { Page } from '@/components/page';
 import { Partners } from '@/components/partners';
-import { capital, count, done, doneMalls, firstSized, growing, largest, monthOf, openDays, perMall, placeOf, spanMonths } from '@/lib/editions';
-import { events, gallery, statusLabel } from '@/lib/events';
+import { getContent } from '@/lib/content';
+import { capital, count, editions, monthOf, placeOf } from '@/lib/editions';
+import { statusLabel } from '@/lib/events';
 import { getLang, href, meta, type LangProps } from '@/lib/i18n';
 import { mapped } from '@/lib/venue';
 
 export async function generateMetadata({ params }: LangProps) {
   const lang = await getLang(params);
+  const { done, doneMalls } = editions((await getContent()).events);
   return meta(lang, '/', undefined, lang === 'en' ? `Evolve is an event organizer from Tangerang. We run Evolve Collectiverse, a trading card and hobby bazaar held in ${count(doneMalls.length, lang)} malls, ${count(done.length, lang)} times so far.` : `Evolve adalah event organizer dari Tangerang. Kami penyelenggara Evolve Collectiverse, bazaar kartu dan hobi yang sudah ${count(done.length, lang)} kali digelar di ${count(doneMalls.length, lang)} mall.`);
 }
 
 export default async function Home({ params }: LangProps) {
   const lang = await getLang(params);
   const en = lang === 'en';
+  const { events, gallery } = await getContent();
+  const { done, doneMalls, firstSized, growing, largest, openDays, perMall, spanMonths } = editions(events);
   const latest = events[0];
   const n = (x: number) => count(x, lang);
-  const floor = mapped.find((m) => m.map.peek)!;
+  const floor = mapped(events).find((m) => m.map.peek)!;
   const peek = floor.map.peek!;
   const paths = [
     { id: 'visit', title: en ? 'I want to visit' : 'Mau datang', text: en ? 'See what each edition had on the floor. New dates go up on Instagram first.' : 'Lihat isi tiap edisi. Jadwal baru muncul duluan di Instagram.', cta: en ? 'Explore events' : 'Lihat semua event', to: '/events' },

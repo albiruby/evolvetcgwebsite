@@ -49,7 +49,7 @@ function textTexture(text: string, o: { w: number; h: number; size: number; bg?:
   return t;
 }
 
-export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, onNear, onLost }: Events): SceneApi {
+export function mountVenue(el: HTMLElement, map: VenueMap, capacity: number, { onHover, onPick, onNear, onLost }: Events): SceneApi {
   const { s: S, center, floor, booths, crew, entrances, escalator, fountain, gate, lift, path, pillars, ramps, shops } = map;
   const at = (x: number, y: number, h = 0) => new THREE.Vector3((x - center.x) / S, h, (y - center.y) / S);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -182,7 +182,7 @@ export function mountVenue(el: HTMLElement, map: VenueMap, { onHover, onPick, on
   }
 
   const family = getComputedStyle(document.documentElement).getPropertyValue('--font-display') || 'sans-serif';
-  const arch = buildGate(family, map.vol, () => wake(4));
+  const arch = buildGate(family, map.vol, capacity, () => wake(4));
   arch.position.copy(at(gate.x, gate.y));
   arch.rotation.y = -rad(gate.r);
   scene.add(arch);

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { events } from '@/lib/events';
 import type { VenueVol } from '@/lib/venue';
 
 // Bentuk lengkung mengikuti gate asli di Vol. 1 dan 2, warnanya mengikuti poster salju Vol. 4.
@@ -20,14 +19,13 @@ const prints: Record<VenueVol, { sky: [string, string, string]; venue: string[] 
   5: { sky: ['#123f9c', '#2f7fe0', '#8fd0fb'], venue: ['Living', 'World', 'Alam Sutera'] },
 };
 
-function print(family: string, vol: VenueVol, done: () => void) {
+function print(family: string, vol: VenueVol, booths: number, done: () => void) {
   const c = document.createElement('canvas');
   c.width = HALF * 2 * PX;
   c.height = TOP * PX;
   const g = c.getContext('2d')!;
   const X = (x: number) => (x + HALF) * PX, Y = (y: number) => (TOP - y) * PX;
   const look = prints[vol];
-  const { booths } = events.find((e) => e.vol === vol)!;
   const sky = g.createLinearGradient(0, 0, 0, c.height);
   sky.addColorStop(0, look.sky[0]);
   sky.addColorStop(0.45, look.sky[1]);
@@ -168,7 +166,7 @@ export function pack(group: THREE.Object3D) {
   }
 }
 
-export function buildGate(family: string, vol: VenueVol, done: () => void) {
+export function buildGate(family: string, vol: VenueVol, booths: number, done: () => void) {
   const gate = new THREE.Group();
   const shape = outline();
   const mesh = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, shadow = true) => {
@@ -184,7 +182,7 @@ export function buildGate(family: string, vol: VenueVol, done: () => void) {
   const face = new THREE.ShapeGeometry(shape, 16);
   const uv = face.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + HALF) / (HALF * 2), uv.getY(i) / TOP);
-  const paper = new THREE.MeshBasicMaterial({ map: print(family, vol, done) });
+  const paper = new THREE.MeshBasicMaterial({ map: print(family, vol, booths, done) });
   mesh(face, paper, 0, 0, DEPTH / 2 + 0.01, false);
   mesh(face, paper, 0, 0, -DEPTH / 2 - 0.01, false).rotation.y = Math.PI;
 

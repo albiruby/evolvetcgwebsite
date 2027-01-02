@@ -1,4 +1,4 @@
-import { events } from './events';
+import type { EvolveEvent } from './events';
 import type { Text } from './i18n';
 
 // Dijiplak dari Venue Map Vol. 4 di "PPT Event.pdf". Koordinat dalam piksel denah itu, putaran dalam derajat.
@@ -180,7 +180,7 @@ export function boothTones({ booths, s }: VenueMap) {
 export const venues: Record<VenueVol, VenueMap> = { 4: vol4, 5: vol5 };
 
 /** Edisi yang punya denah 3D, terbaru di atas. */
-export const mapped = events.flatMap((event) => {
+export const mapped = (events: EvolveEvent[]) => events.flatMap((event) => {
   const map = (venues as Record<number, VenueMap | undefined>)[event.vol];
   return map ? [{ vol: map.vol, event, map }] : [];
 });

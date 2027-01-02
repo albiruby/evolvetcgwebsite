@@ -6,7 +6,8 @@ import { Tag } from '@/components/event-list';
 import { Page } from '@/components/page';
 import { VenueSection } from '@/components/venue';
 import { Poster } from '@/components/viewer';
-import { events, statusLabel } from '@/lib/events';
+import { getContent } from '@/lib/content';
+import { statusLabel } from '@/lib/events';
 import { asLang, href, meta } from '@/lib/i18n';
 import { siteUrl } from '@/lib/site';
 import { mapped } from '@/lib/venue';
@@ -14,12 +15,12 @@ import { mapped } from '@/lib/venue';
 type Props = { params: Promise<{ lang: string; slug: string }> };
 
 export const dynamicParams = false;
-export const generateStaticParams = () => events.map(({ slug }) => ({ slug }));
+export const generateStaticParams = async () => (await getContent()).events.map(({ slug }) => ({ slug }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, lang: l } = await params;
   const lang = asLang(l);
-  const e = events.find((x) => x.slug === slug);
+  const e = (await getContent()).events.find((x) => x.slug === slug);
   return e ? meta(lang, `/events/${slug}`, `${e.title}, Vol. ${e.vol}`, `${e.days[lang]} ${e.month[lang]}, ${e.venue}. ${e.summary[lang]}`) : {};
 }
 
@@ -27,12 +28,13 @@ export default async function EventDetail({ params }: Props) {
   const { slug, lang: l } = await params;
   const lang = asLang(l);
   const en = lang === 'en';
+  const { events } = await getContent();
   const i = events.findIndex((e) => e.slug === slug);
   const event = events[i];
   if (!event) notFound();
   const older = events[i + 1];
   const newer = events[i - 1];
-  const map = mapped.find((m) => m.vol === event.vol);
+  const map = mapped(events).find((m) => m.vol === event.vol);
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'Event',
@@ -63,7 +65,7 @@ export default async function EventDetail({ params }: Props) {
         </div>
         <div className="detail-pic"><Poster photo={event.cover} name={`poster-${slug}`} lang={lang} sizes="(min-width: 60rem) 34rem, 100vw" /></div>
       </article>
-      {map && <VenueSection lang={lang} only={map.vol} />}
+      {map && <VenueSection events={events} lang={lang} only={map.vol} />}
       {event.photos.length > 0 && (
         <section className="block wrap">
           <div className="split-head"><h2>{en ? 'Photos' : 'Foto'}</h2></div>
