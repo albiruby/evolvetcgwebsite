@@ -52,6 +52,7 @@ const videotron: Photo = { src: '/img/vol2-videotron.webp', w: 464, h: 832, alt:
 
 /** Urutannya mengikuti kotak bento di beranda. */
 export const gallery = [atrium, gate1, booth, sponsor, videotron];
+export const galleryNote: Text = { en: 'Photos from Vol. 1 and Vol. 2 at Living World Alam Sutera.', id: 'Foto dari Vol. 1 dan Vol. 2 di Living World Alam Sutera.' };
 
 // Terbaru di atas. Angka booth adalah kapasitas dari proposal, bukan jumlah tenant yang hadir.
 export const events: EvolveEvent[] = [

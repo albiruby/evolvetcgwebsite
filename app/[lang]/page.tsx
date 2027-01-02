@@ -20,12 +20,12 @@ export async function generateMetadata({ params }: LangProps) {
 export default async function Home({ params }: LangProps) {
   const lang = await getLang(params);
   const en = lang === 'en';
-  const { events, gallery } = await getContent();
+  const { events, gallery, galleryNote } = await getContent();
   const { done, doneMalls, firstSized, growing, largest, openDays, perMall, spanMonths } = editions(events);
   const latest = events[0];
   const n = (x: number) => count(x, lang);
-  const floor = mapped(events).find((m) => m.map.peek)!;
-  const peek = floor.map.peek!;
+  const floor = mapped(events).find((m) => m.map.peek);
+  const peek = floor?.map.peek;
   const paths = [
     { id: 'visit', title: en ? 'I want to visit' : 'Mau datang', text: en ? 'See what each edition had on the floor. New dates go up on Instagram first.' : 'Lihat isi tiap edisi. Jadwal baru muncul duluan di Instagram.', cta: en ? 'Explore events' : 'Lihat semua event', to: '/events' },
     { id: 'sell', title: en ? 'I want to sell' : 'Mau jualan', text: en ? 'Cards, diecast, blind boxes, or figures. One table in the middle of the mall.' : 'Kartu, diecast, blind box, atau figure. Satu meja di tengah mall.', cta: en ? 'Get a booth' : 'Buka booth', to: '/partner?as=tenant' },
@@ -75,21 +75,23 @@ export default async function Home({ params }: LangProps) {
         </ul>
       </section>
 
-      <section className="venue-band">
-        <div className="wrap floor-peek">
-          <Link href={href(lang, '/venue')} tabIndex={-1} aria-hidden="true">
-            <Image src={peek.src} width={peek.w} height={peek.h} sizes="(min-width: 60rem) 62vw, 100vw" alt="" />
-          </Link>
-          <div>
-            <h2>{en ? `Walk the Vol.\u00a0${floor.vol} floor` : `Keliling lantai Vol.\u00a0${floor.vol}`}</h2>
-            <p>
-              {en ? `The ${placeOf(floor.event, lang)} in 3D: ${peek.sights.en}, and all ${floor.event.booths} booths.` : `${placeOf(floor.event, lang)} dalam 3D: ${peek.sights.id}, dan ke-${floor.event.booths} booth-nya.`}{' '}
-              {floor.event.status === 'completed' ? (en ? 'Walk in any time.' : 'Bisa dijelajahi kapan saja.') : en ? 'Walk in before the doors open.' : 'Bisa dijelajahi sebelum acaranya buka.'}
-            </p>
-            <Link className="btn" href={href(lang, '/venue')}>{en ? 'Walk the floor' : 'Keliling venue'}</Link>
+      {floor && peek && (
+        <section className="venue-band">
+          <div className="wrap floor-peek">
+            <Link href={href(lang, '/venue')} tabIndex={-1} aria-hidden="true">
+              <Image src={peek.src} width={peek.w} height={peek.h} sizes="(min-width: 60rem) 62vw, 100vw" alt="" />
+            </Link>
+            <div>
+              <h2>{en ? `Walk the Vol.\u00a0${floor.vol} floor` : `Keliling lantai Vol.\u00a0${floor.vol}`}</h2>
+              <p>
+                {en ? `The ${placeOf(floor.event, lang)} in 3D: ${peek.sights.en}, and all ${floor.event.booths ?? floor.map.booths.length} booths.` : `${placeOf(floor.event, lang)} dalam 3D: ${peek.sights.id}, dan ke-${floor.event.booths ?? floor.map.booths.length} booth-nya.`}{' '}
+                {floor.event.status === 'completed' ? (en ? 'Walk in any time.' : 'Bisa dijelajahi kapan saja.') : en ? 'Walk in before the doors open.' : 'Bisa dijelajahi sebelum acaranya buka.'}
+              </p>
+              <Link className="btn" href={href(lang, '/venue')}>{en ? 'Walk the floor' : 'Keliling venue'}</Link>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section className="scale">
         <div className="wrap">
@@ -109,7 +111,7 @@ export default async function Home({ params }: LangProps) {
       <section className="block wrap">
         <div className="split-head">
           <h2>{en ? 'On the ground' : 'Di lokasi'}</h2>
-          <p>{en ? 'Photos from Vol. 1 and Vol. 2 at Living World Alam Sutera.' : 'Foto dari Vol. 1 dan Vol. 2 di Living World Alam Sutera.'}</p>
+          <p>{galleryNote[lang]}</p>
         </div>
         <Bento photos={gallery} lang={lang} label={en ? 'Event photos' : 'Foto event'} />
       </section>

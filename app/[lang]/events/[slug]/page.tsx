@@ -14,7 +14,8 @@ import { mapped } from '@/lib/venue';
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
 
-export const dynamicParams = false;
+// Edisi baru dari CMS langsung punya halaman tanpa build ulang.
+export const dynamicParams = true;
 export const generateStaticParams = async () => (await getContent()).events.map(({ slug }) => ({ slug }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -41,7 +42,7 @@ export default async function EventDetail({ params }: Props) {
     name: `Evolve Collectiverse Vol. ${event.vol}: ${event.title}`,
     startDate: event.start,
     endDate: event.end,
-    image: `${siteUrl}${event.cover.src}`,
+    image: new URL(event.cover.src, siteUrl).href,
     location: { '@type': 'Place', name: event.venue, address: event.city },
     organizer: { '@id': `${siteUrl}/#evolve` },
   };
@@ -53,14 +54,14 @@ export default async function EventDetail({ params }: Props) {
           <p className="back"><Link href={href(lang, '/events')} transitionTypes={['nav-back']}>{en ? 'All events' : 'Semua event'}</Link></p>
           <p className="tags">{event.categories.map((c) => <Tag key={c} id={c} lang={lang} />)}<span className="pill status">{statusLabel[event.status][lang]}</span></p>
           <h1>{event.title}</h1>
-          {event.body.map((t, n) => <p className={n ? 'para' : 'para first'} key={t.en}>{t[lang]}</p>)}
+          {event.body.map((t, n) => <p className={n ? 'para' : 'para first'} key={n}>{t[lang]}</p>)}
           <dl>
             <div><dt>{en ? 'Edition' : 'Edisi'}</dt><dd>Evolve Collectiverse Vol.&nbsp;{event.vol}</dd></div>
             <div><dt>{en ? 'Date' : 'Tanggal'}</dt><dd>{event.days[lang]} {event.month[lang]}</dd></div>
             <div><dt>{en ? 'Venue' : 'Lokasi'}</dt><dd>{event.venue}</dd></div>
             {event.hours && <div><dt>{en ? 'Hours' : 'Jam buka'}</dt><dd>{event.hours[lang]}</dd></div>}
             {event.booths && <div><dt>{en ? 'Capacity' : 'Kapasitas'}</dt><dd>{event.booths} {en ? 'booths' : 'booth'}</dd></div>}
-            {event.facts.map(([k, v]) => <div key={k.en}><dt>{k[lang]}</dt><dd>{v[lang]}</dd></div>)}
+            {event.facts.map(([k, v], n) => <div key={n}><dt>{k[lang]}</dt><dd>{v[lang]}</dd></div>)}
           </dl>
         </div>
         <div className="detail-pic"><Poster photo={event.cover} name={`poster-${slug}`} lang={lang} sizes="(min-width: 60rem) 34rem, 100vw" /></div>
@@ -76,7 +77,7 @@ export default async function EventDetail({ params }: Props) {
         {older ? <Link href={href(lang, `/events/${older.slug}`)} rel="prev" transitionTypes={['nav-back']}><span>{en ? 'Previous edition' : 'Edisi sebelumnya'}</span>{older.title}</Link> : <span />}
         {newer ? <Link className="to-newer" href={href(lang, `/events/${newer.slug}`)} rel="next" transitionTypes={['nav-forward']}><span>{en ? 'Next edition' : 'Edisi berikutnya'}</span>{newer.title}</Link> : <span />}
       </nav>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
     </Page>
   );
 }

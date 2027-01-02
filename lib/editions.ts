@@ -28,9 +28,19 @@ export const monthOf = (date: string, lang: Lang) => {
 
 /** "15 to 17 January 2027" */
 export const range = ({ start, end }: EvolveEvent, lang: Lang) => {
+  if (start === end) return `${parts(start)[2]} ${monthOf(start, lang)}`;
   const [y, m, d] = parts(start), [y2, m2, d2] = parts(end);
   const from = y !== y2 ? `${d} ${monthOf(start, lang)}` : m !== m2 ? `${d} ${months[lang][m - 1]}` : d;
   return `${from} ${lang === 'en' ? 'to' : 'sampai'} ${d2} ${monthOf(end, lang)}`;
+};
+
+/** Tanggal pendek di daftar event: "15–17" dan "Jan 2027", atau "30 Oct–1 Nov" dan "2026". */
+export const shortDate = (start: string, end: string): { days: Text; month: Text } => {
+  const [y, m, d] = parts(start), [y2, m2, d2] = parts(end);
+  const short = (n: number, lang: Lang) => (lang === 'id' && n === 8 ? 'Agu' : months[lang][n - 1].slice(0, 3));
+  const both = (f: (lang: Lang) => string): Text => ({ en: f('en'), id: f('id') });
+  if (y === y2 && m === m2) return { days: both(() => (d === d2 ? `${d}` : `${d}–${d2}`)), month: both((lang) => `${short(m, lang)} ${y}`) };
+  return { days: both((lang) => `${d} ${short(m, lang)}${y === y2 ? '' : ` ${y}`}–${d2} ${short(m2, lang)}`), month: both(() => `${y2}`) };
 };
 
 /** "East Atrium, Living World Alam Sutera" dipecah jadi atrium dan mall. */

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import localFont from 'next/font/local';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { Header } from '@/components/header';
 import { asLang, href, langs, type LangProps } from '@/lib/i18n';
 import { contact, pages, siteUrl } from '@/lib/site';
@@ -12,7 +13,6 @@ import '../globals.css';
 const display = localFont({ src: '../fonts/jersey-15.woff2', weight: '400 900', declarations: [{ prop: 'size-adjust', value: '130%' }], variable: '--font-display' });
 const body = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-body' });
 
-export const dynamicParams = false;
 export const generateStaticParams = () => langs.map((lang) => ({ lang }));
 
 export async function generateMetadata({ params }: LangProps): Promise<Metadata> {
@@ -45,6 +45,7 @@ const org = {
 
 export default async function RootLayout({ children, params }: LangProps & { children: React.ReactNode }) {
   const lang = asLang((await params).lang);
+  if (lang !== (await params).lang) notFound();
   return (
     <html lang={lang} className={`${display.variable} ${body.variable}`}>
       <body>
