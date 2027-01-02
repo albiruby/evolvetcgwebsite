@@ -32,9 +32,19 @@ export function Builder({ lang }: { lang: Lang }) {
   const [id, setId] = useState('tenant');
   const [who, setWho] = useState('');
   const [what, setWhat] = useState('');
+  const pick = (role: string | null) => {
+    if (roles.en.some((x) => x.id === role)) setId(role!);
+  };
+  useEffect(() => pick(asked), [asked]);
+  // Link ke alamat yang sedang terbuka tidak mengubah `asked`, jadi perannya dibaca dari kliknya.
   useEffect(() => {
-    if (roles.en.some((x) => x.id === asked)) setId(asked!);
-  }, [asked]);
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as Element).closest('a');
+      if (link && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) pick(new URLSearchParams(link.search).get('as'));
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, []);
   const r = roles[lang].find((x) => x.id === id)!;
   const t = words[lang];
   const from = clean(who);
